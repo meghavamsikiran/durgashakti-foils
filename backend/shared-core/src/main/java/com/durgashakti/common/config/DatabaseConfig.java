@@ -98,6 +98,7 @@ public class DatabaseConfig {
             config.setMaximumPoolSize(5);
             config.setMinimumIdle(1);
             config.setConnectionTimeout(30000);
+            config.setInitializationFailTimeout(30000);
             config.setIdleTimeout(600000);
             config.setMaxLifetime(1800000);
             config.setConnectionInitSql("SET timezone = 'UTC'");
