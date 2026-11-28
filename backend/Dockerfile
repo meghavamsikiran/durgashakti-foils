@@ -29,5 +29,6 @@ COPY --from=builder /app/monolith-service/target/monolith-service-1.0.0.jar app.
 COPY uploads/ uploads/
 
 EXPOSE 8080
+ENV SPRING_PROFILES_ACTIVE=combined
 
 ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx256m", "-Xms128m", "-Xss512k", "-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=192m", "-jar", "app.jar"]
