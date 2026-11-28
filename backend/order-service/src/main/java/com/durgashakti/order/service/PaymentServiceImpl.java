@@ -124,7 +124,8 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public Map<String, Object> fetchSuccessfulOrderPayment(String razorpayOrderId) {
         if (isFakeKey(keyId)) {
-            return Map.of("status", "captured", "id", "pay_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14));
+            return Map.of("status", "captured", "order_id", razorpayOrderId,
+                    "id", "pay_mock_" + UUID.randomUUID().toString().replace("-", "").substring(0, 14));
         }
         try {
             RazorpayClient client = new RazorpayClient(keyId, keySecret);

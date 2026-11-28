@@ -26,8 +26,13 @@ public class HealthController {
     public ResponseEntity<Map<String, String>> health() {
         if (jdbcTemplate != null) {
             try {
-                // Self-healing: terminate any orphaned DB transactions that are 'idle in transaction'
-                jdbcTemplate.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'idle in transaction' AND pid <> pg_backend_pid()");
+                // Self-healing: terminate this application's own orphaned transactions only.
+                // Restricting to our role and a 5-minute idle age keeps the unauthenticated health
+                // check from killing in-flight requests (e.g. order creation waiting on Razorpay)
+                // or other clients' sessions.
+                jdbcTemplate.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                        + "WHERE state = 'idle in transaction' AND pid <> pg_backend_pid() "
+                        + "AND usename = current_user AND state_change < now() - interval '5 minutes'");
             } catch (Exception e) {
                 // Ignore if permission denied or not Postgres
             }

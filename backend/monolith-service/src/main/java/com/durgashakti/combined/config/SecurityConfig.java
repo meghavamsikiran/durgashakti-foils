@@ -73,6 +73,8 @@ public class SecurityConfig {
                 // Admin Area Gates
                 .requestMatchers("/api/superadmin/**").hasRole("SUPER_ADMIN")
                 .requestMatchers("/api/admin/**", "/api/analytics/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                // Arbitrary-recipient email relay: never open to customers (in-process mail does not use it)
+                .requestMatchers("/api/email/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 // Everything else (user, cart, orders, reviews) needs authentication
                 .anyRequest().authenticated()
             )

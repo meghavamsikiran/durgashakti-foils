@@ -3,6 +3,7 @@ package com.durgashakti.user.controller;
 import com.durgashakti.common.entity.Wallet;
 import com.durgashakti.common.entity.WalletTransaction;
 import com.durgashakti.common.entity.WalletVoucher;
+import com.durgashakti.common.payment.RazorpayPaymentCheck;
 import com.durgashakti.user.repository.WalletRepository;
 import com.durgashakti.user.repository.WalletTransactionRepository;
 import com.durgashakti.user.repository.WalletVoucherRepository;
@@ -121,6 +122,8 @@ public class WalletController {
                 orderRequest.put("amount", amountInPaise);
                 orderRequest.put("currency", "INR");
                 orderRequest.put("receipt", receipt);
+                orderRequest.put("notes", new org.json.JSONObject().put("user_id",
+                        authentication != null ? String.valueOf(authentication.getPrincipal()) : ""));
 
                 com.razorpay.Order order = client.orders.create(orderRequest);
                 return ResponseEntity.ok(Map.of(
@@ -194,6 +197,36 @@ public class WalletController {
 
         BigDecimal amount = BigDecimal.valueOf(amountVal);
 
+        if (isLiveRazorpay) {
+            // The signature only proves this payment belongs to this Razorpay order. The amount
+            // to credit must come from Razorpay, never from the request body.
+            try {
+                // The Razorpay order must be a wallet top-up created for this user, not a product
+                // order (whose payment also marks the shop order paid) or another user's top-up.
+                Map<String, Object> rzpOrder = fetchRazorpayOrder(razorpayOrderId);
+                if (!isTopUpOrderForUser(rzpOrder, userId)) {
+                    log.warn("Wallet topup rejected for user {}: Razorpay order {} is not this user's top-up order", userId, razorpayOrderId);
+                    return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Payment is not a wallet top-up payment"));
+                }
+                BigDecimal paid = RazorpayPaymentCheck.paidAmountRupees(fetchRazorpayPayment(razorpayPaymentId), razorpayOrderId);
+                if (paid.compareTo(amount) != 0) {
+                    log.warn("Wallet topup amount mismatch for user {} payment {}: requested {}, paid {}",
+                            userId, razorpayPaymentId, amount, paid);
+                }
+                amount = paid;
+            } catch (Exception e) {
+                log.warn("Wallet topup payment check failed for user {} payment {}: {}", userId, razorpayPaymentId, e.getMessage());
+                return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Payment could not be verified with the payment gateway"));
+            }
+        }
+
+        // Serialise concurrent submissions of the same payment, and lock the wallet row so
+        // this read-modify-write cannot overwrite a concurrent order debit.
+        if (razorpayPaymentId != null && !razorpayPaymentId.isBlank()) {
+            jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> null, "wallet_topup:" + razorpayPaymentId);
+        }
+        jdbcTemplate.queryForList("SELECT id FROM wallets WHERE user_id = ? FOR UPDATE", userId);
+
         // Idempotency Check using DB index (O(1) lookup)
         if (razorpayPaymentId != null && !razorpayPaymentId.isBlank()) {
             boolean alreadyProcessed = walletTransactionRepository.existsByReferenceId(razorpayPaymentId);
@@ -229,8 +262,46 @@ public class WalletController {
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "newBalance", wallet.getBalance(),
-                "message", "Successfully added ₹" + amountVal + " to your wallet!"
+                "message", "Successfully added ₹" + amount.toPlainString() + " to your wallet!"
         ));
+    }
+
+    /**
+     * Top-up orders are created with a "wal_" receipt and, from this release on, a
+     * user_id note. Orders created before the note was added carry no note and are
+     * accepted on the receipt alone.
+     */
+    static boolean isTopUpOrderForUser(Map<String, Object> rzpOrder, UUID userId) {
+        if (rzpOrder == null) return false;
+        Object receipt = rzpOrder.get("receipt");
+        if (receipt == null || !String.valueOf(receipt).startsWith("wal_")) return false;
+        Object noteUser = rzpOrder.get("note_user_id");
+        return noteUser == null || String.valueOf(noteUser).equals(String.valueOf(userId));
+    }
+
+    private Map<String, Object> fetchRazorpayOrder(String razorpayOrderId) throws Exception {
+        com.razorpay.RazorpayClient client = new com.razorpay.RazorpayClient(
+                System.getenv("RAZORPAY_KEY_ID"), System.getenv("RAZORPAY_KEY_SECRET"));
+        com.razorpay.Order order = client.orders.fetch(razorpayOrderId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("receipt", order.has("receipt") ? order.get("receipt") : null);
+        org.json.JSONObject json = order.toJson();
+        org.json.JSONObject notes = json.optJSONObject("notes");
+        if (notes != null && notes.has("user_id")) {
+            map.put("note_user_id", notes.optString("user_id"));
+        }
+        return map;
+    }
+
+    private Map<String, Object> fetchRazorpayPayment(String paymentId) throws Exception {
+        com.razorpay.RazorpayClient client = new com.razorpay.RazorpayClient(
+                System.getenv("RAZORPAY_KEY_ID"), System.getenv("RAZORPAY_KEY_SECRET"));
+        com.razorpay.Payment payment = client.payments.fetch(paymentId);
+        Map<String, Object> map = new HashMap<>();
+        map.put("status", payment.get("status"));
+        map.put("order_id", payment.get("order_id"));
+        map.put("amount", payment.get("amount"));
+        return map;
     }
 
     @Transactional
@@ -248,6 +319,10 @@ public class WalletController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Please enter a valid voucher code"));
         }
 
+        // Lock the voucher row so two concurrent requests cannot both redeem it, and the
+        // wallet row so the balance update cannot overwrite a concurrent order debit.
+        jdbcTemplate.queryForList("SELECT id FROM wallet_vouchers WHERE LOWER(code) = LOWER(?) FOR UPDATE", code.trim());
+        jdbcTemplate.queryForList("SELECT id FROM wallets WHERE user_id = ? FOR UPDATE", userId);
         Optional<WalletVoucher> voucherOpt = walletVoucherRepository.findByCodeIgnoreCase(code.trim());
         if (voucherOpt.isEmpty()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Invalid or expired voucher code"));

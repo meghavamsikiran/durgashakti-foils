@@ -135,13 +135,32 @@ public class AiChatController {
   }
 
   private boolean isAuthorizedForSession(String sessionId, Authentication authentication, String guestToken) {
+    boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+        .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+    UUID callerId = null;
     if (authentication != null && authentication.getPrincipal() != null) {
-      return true; // Logged in users & admins are authorized
+      try {
+        callerId = UUID.fromString(String.valueOf(authentication.getPrincipal()));
+      } catch (IllegalArgumentException ignored) {}
     }
-    if (sessionId != null && !chatSessionRepository.existsById(sessionId)) {
-      return true; // Brand new sessions are authorized
+    ChatSession session = sessionId != null ? chatSessionRepository.findById(sessionId).orElse(null) : null;
+    return canAccessSession(isAdmin, callerId, session != null, session != null ? session.getUserId() : null,
+        isValidGuestToken(sessionId, guestToken));
+  }
+
+  /**
+   * Session access rule. Admins may open any session. Otherwise a session is open to its
+   * owner, to anyone when it does not exist yet, and to holders of its guest token when it
+   * has no owner. Being logged in alone must not expose another customer's chat history.
+   */
+  static boolean canAccessSession(boolean isAdmin, UUID callerId, boolean sessionExists, UUID sessionOwnerId, boolean guestTokenValid) {
+    if (isAdmin || !sessionExists) {
+      return true;
     }
-    return isValidGuestToken(sessionId, guestToken);
+    if (sessionOwnerId != null) {
+      return sessionOwnerId.equals(callerId);
+    }
+    return guestTokenValid;
   }
 
   @GetMapping("/history")

@@ -2,6 +2,7 @@ package com.durgashakti.order.service;
 
 import com.durgashakti.common.entity.*;
 import com.durgashakti.common.exception.ApiException;
+import com.durgashakti.common.payment.RazorpayPaymentCheck;
 import com.durgashakti.common.service.InvoiceService;
 import com.durgashakti.order.dto.*;
 import com.durgashakti.order.repository.*;
@@ -179,7 +180,12 @@ public class OrderServiceImpl implements OrderService {
             Product product = productRepository.findByIdWithLock(productId)
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found: " + productId));
 
-            int requestedQty = (int) Double.parseDouble(String.valueOf(item.getOrDefault("quantity", 1)));
+            int requestedQty;
+            try {
+                requestedQty = OrderQuantity.parse(item.getOrDefault("quantity", 1));
+            } catch (IllegalArgumentException ex) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Quantity must be a positive integer");
+            }
             if (product.getStockQuantity() < requestedQty) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Product " + product.getName() + " is out of stock or has insufficient quantity.");
             }
@@ -197,6 +203,7 @@ public class OrderServiceImpl implements OrderService {
             subtotal += price * requestedQty;
 
             Map<String, Object> enrichedItem = new HashMap<>(item);
+            enrichedItem.put("quantity", requestedQty);
             enrichedItem.put("product_name", product.getName());
             enrichedItem.put("price", price);
             enrichedItem.put("image_url", product.getImageUrl());
@@ -484,8 +491,8 @@ public class OrderServiceImpl implements OrderService {
         Order order = orderRepository.findByIdAndUserId(orderId, userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
 
-        String status = order.getOrderStatus().toLowerCase();
-        if ("cancelled".equals(status) || "delivered".equals(status) || "shipped".equals(status)) {
+        String status = order.getOrderStatus() != null ? order.getOrderStatus().toLowerCase() : "";
+        if (!OrderCancellationPolicy.isCustomerCancellable(status)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Order in " + status + " status cannot be cancelled.");
         }
 
@@ -997,9 +1004,8 @@ public class OrderServiceImpl implements OrderService {
             } catch (IllegalArgumentException ignored) {}
         }
         if (orderOpt.isEmpty() && req.getOrderNumber() != null && !req.getOrderNumber().trim().isEmpty()) {
-            orderOpt = orderRepository.findAll().stream()
-                    .filter(o -> userId.equals(o.getUserId()) && req.getOrderNumber().equalsIgnoreCase(o.getOrderNumber()))
-                    .findFirst();
+            orderOpt = orderRepository.findByOrderNumber(req.getOrderNumber().trim().toUpperCase())
+                    .filter(o -> userId.equals(o.getUserId()));
         }
         if (orderOpt.isEmpty() && req.getRazorpayOrderId() != null && !req.getRazorpayOrderId().trim().isEmpty()) {
             orderOpt = orderRepository.findByRazorpayOrderId(req.getRazorpayOrderId())
@@ -1020,14 +1026,22 @@ public class OrderServiceImpl implements OrderService {
             Map<String, Object> paymentEntity = null;
             if (req.getRazorpayPaymentId() != null && !req.getRazorpayPaymentId().trim().isEmpty()) {
                 paymentEntity = paymentService.fetchPayment(req.getRazorpayPaymentId());
+                if (!RazorpayPaymentCheck.isSuccessfulPaymentForOrder(paymentEntity, order.getRazorpayOrderId())) {
+                    if (paymentEntity != null) {
+                        log.warn("Ignoring payment {} for order {}: not a successful payment for its Razorpay order",
+                                req.getRazorpayPaymentId(), order.getOrderNumber());
+                    }
+                    paymentEntity = null;
+                }
             }
             if (paymentEntity == null && order.getRazorpayOrderId() != null) {
                 paymentEntity = paymentService.fetchSuccessfulOrderPayment(order.getRazorpayOrderId());
             }
 
             if (paymentEntity != null) {
-                String status = String.valueOf(paymentEntity.get("status"));
-                if ("captured".equalsIgnoreCase(status) || "authorized".equalsIgnoreCase(status)) {
+                // The payment must belong to this order's Razorpay order; a client-supplied
+                // payment ID from any other order or top-up must not mark this order paid.
+                if (RazorpayPaymentCheck.isSuccessfulPaymentForOrder(paymentEntity, order.getRazorpayOrderId())) {
                     order.setPaymentStatus("paid");
                     order.setOrderStatus("placed");
                     if (paymentEntity.get("id") != null) {
