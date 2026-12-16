@@ -11,6 +11,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { ProgressProvider } from './components/ui/ProgressToast';
 import RouteTransitionLoader from './components/ui/RouteTransitionLoader';
 import SuspenseTrigger from './components/ui/SuspenseTrigger';
+import UpdateBanner from './components/UpdateBanner';
 
 // Eagerly loaded (true critical path — / only)
 import Home from './pages/Home';
@@ -262,6 +263,7 @@ function AppRoutes() {
         </ErrorBoundary>
         {!isAdminPath && !isLandingPath && !(isProtectedRoute && authLoading) && <Footer />}
         {!isAdminPath && !isLandingPath && <Suspense fallback={null}><AiAssistant /></Suspense>}
+        <UpdateBanner />
         <Toaster position="top-center" closeButton visibleToasts={1} />
       </div>
       </ProgressProvider>
