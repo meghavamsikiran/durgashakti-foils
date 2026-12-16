@@ -41,6 +41,8 @@
         <poi.version>5.3.0</poi.version>
         <libphonenumber.version>8.13.48</libphonenumber.version>
         <logstash-encoder.version>8.1</logstash-encoder.version>
+        <!-- Flyway 10.x — required for PostgreSQL 17 (Supabase upgraded from PG 16) -->
+        <flyway.version>10.21.0</flyway.version>
     </properties>
 
     <dependencyManagement>
