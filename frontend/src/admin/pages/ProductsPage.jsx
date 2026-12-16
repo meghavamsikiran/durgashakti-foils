@@ -5,15 +5,12 @@ import apiClient, { getBackendUrl } from '../../services/core/apiClient';
 import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../../utils/api';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  Package, Plus, Search, Tag, Box,
-  IndianRupee, TrendingUp, Filter, Trash2,
-  Upload, CheckCircle2, AlertCircle, X, ChevronRight, ChevronDown,
-  Boxes, Edit, Trash, Activity, Trophy, Zap, ToggleLeft, ToggleRight
+  Package, Plus, Search, Box,
+  IndianRupee, Filter, Trash2,
+  Upload, AlertCircle, X, ChevronRight, Edit, Trophy, Zap, ToggleLeft, ToggleRight
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import TablePagination from '../../components/ui/TablePagination';
-import PageLoader from '../../components/ui/PageLoader';
-import DateFilterPopover from '../../components/ui/DateFilterPopover';
 import {
   Select,
   SelectContent,

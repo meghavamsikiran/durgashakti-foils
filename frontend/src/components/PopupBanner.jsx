@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { X, Copy, Check, Sparkles, Ticket } from 'lucide-react';
+import { X, Copy, Check, Ticket } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import settingsService from '../services/settings.service';
 
@@ -159,7 +159,7 @@ const PopupBanner = () => {
       active = false;
       if (retryRef.current) clearTimeout(retryRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [location.pathname, user]);
 
   // Clean up timers ONLY on actual component unmount (not on path/dependency changes)

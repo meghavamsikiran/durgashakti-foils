@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ChevronDown, Eye, EyeOff, Filter, MessageSquareReply, Pencil, Search, ShieldCheck, Star, Trash2, X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
-import PageLoader from '../../components/ui/PageLoader';
 import TablePagination from '../../components/ui/TablePagination';
 import StarRating from '../../components/reviews/StarRating';
 import reviewService from '../../services/review.service';

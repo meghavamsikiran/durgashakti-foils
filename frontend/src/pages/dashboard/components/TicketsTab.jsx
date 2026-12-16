@@ -1,14 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  MessageSquare, Clock, CheckCircle2, AlertCircle, 
-  ChevronDown, ChevronUp, Image as ImageIcon, Send,
-  FileText, CornerDownRight, Search, Copy, Check, Paperclip, X, Play
+  MessageSquare, Clock, CheckCircle2, AlertCircle, Image as ImageIcon, CornerDownRight, Search, Copy, Check, Paperclip, X, Play
 } from 'lucide-react';
 import contactService from '../../../services/contact.service';
 import apiClient from '../../../services/core/apiClient';
-import PageLoader from '../../../components/ui/PageLoader';
 import { Button } from '../../../components/ui/button';
 import { toast } from 'sonner';
 

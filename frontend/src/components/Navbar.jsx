@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ShoppingCart, User, LogOut, Menu, X, Search, Home as HomeIcon, ShoppingBag, Info, MessageSquare } from 'lucide-react';
+import { ShoppingCart, User, LogOut, X, Search, Home as HomeIcon, ShoppingBag } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { Button } from './ui/button';
@@ -296,7 +296,7 @@ const Navbar = () => {
       const minutes = Math.floor((difference / 1000 / 60) % 60);
       const seconds = Math.floor((difference / 1000) % 60);
 
-      let parts = [];
+      const parts = [];
       if (days > 0) parts.push(`${days}d`);
       if (hours > 0 || days > 0) parts.push(`${hours}hr`);
       if (minutes > 0 || hours > 0 || days > 0) parts.push(`${minutes}mins`);
@@ -323,7 +323,7 @@ const Navbar = () => {
   };
 
   const getDisplayTexts = () => {
-    let t1 = bannerConfig.text1 || "Durga Shakti Foils: Premium Packing Solutions";
+    const t1 = bannerConfig.text1 || "Durga Shakti Foils: Premium Packing Solutions";
     let t2 = bannerConfig.text2 || "";
 
     if (t2.includes("{timer}")) {

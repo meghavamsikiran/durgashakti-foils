@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
-import { Layers, Plus, Edit, Trash2, ShieldAlert, CheckCircle2, AlertCircle, ToggleLeft, ToggleRight } from 'lucide-react';
+import { Layers, Plus, Edit, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import PageLoader from '../../components/ui/PageLoader';
 
 const CategoriesPage = () => {
   const [categories, setCategories] = useState(() => {

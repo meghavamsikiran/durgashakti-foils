@@ -143,7 +143,7 @@ export default function AiAssistant() {
       }
       
       const localStr = localStorage.getItem('ai_user_sessions_list');
-      let localList = localStr ? JSON.parse(localStr) : [];
+      const localList = localStr ? JSON.parse(localStr) : [];
 
       const exists = localList.some(s => s.sessionId === sessionId);
       if (!exists && sessionId) {

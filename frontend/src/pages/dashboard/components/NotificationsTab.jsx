@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, CheckCircle2, Info, AlertTriangle, ExternalLink } from 'lucide-react';
+import { Bell, CheckCircle2, Info } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import PageLoader from '../../../components/ui/PageLoader';
 import TablePagination from '../../../components/ui/TablePagination';

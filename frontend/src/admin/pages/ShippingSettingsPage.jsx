@@ -3,11 +3,9 @@ import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
-  Truck, Coins, Clock, MapPin, Sparkles, Save, ShieldAlert,
-  Percent, ToggleLeft, ToggleRight, Info, AlertTriangle, Layers, Gift
+  Truck, Coins, Clock, MapPin, Sparkles, Save, ShieldAlert, Info, Gift
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import PageLoader from '../../components/ui/PageLoader';
 
 const ShippingSettingsPage = () => {
   const getInitialShippingState = () => {

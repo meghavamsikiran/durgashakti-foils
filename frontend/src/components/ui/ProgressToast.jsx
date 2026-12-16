@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, createContext, useContext } from 'react';
-import { Download, Upload, CheckCircle2, X, FileSpreadsheet, FileText, Loader2 } from 'lucide-react';
+import { Download, Upload, CheckCircle2, X, FileSpreadsheet, FileText } from 'lucide-react';
 
 /**
  * ProgressToast — A premium, non-blocking floating progress indicator.

@@ -6,13 +6,10 @@ import apiClient from '../../services/core/apiClient';
 import TablePagination from '../../components/ui/TablePagination';
 import {
   ShoppingBag, Clock, CheckCircle2, Truck, AlertCircle,
-  Search, Filter, ChevronRight, XCircle, RefreshCcw,
-  IndianRupee, Calendar, MoreHorizontal, Eye, PackageCheck,
-  MapPin, Phone as PhoneIcon, ChevronDown, ChevronUp, Check, Copy
+  Search, Filter, XCircle, RefreshCcw,
+  IndianRupee, Calendar, Eye, PackageCheck, Phone as PhoneIcon, Check, Copy
 } from 'lucide-react';
-import { Button } from '../../components/ui/button';
 import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../../utils/api';
-import PageLoader from '../../components/ui/PageLoader';
 import DateFilterPopover from '../../components/ui/DateFilterPopover';
 import { useAuth } from '../../contexts/AuthContext';
 

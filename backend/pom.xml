@@ -40,6 +40,7 @@
         <openpdf.version>2.0.3</openpdf.version>
         <poi.version>5.3.0</poi.version>
         <libphonenumber.version>8.13.48</libphonenumber.version>
+        <logstash-encoder.version>8.1</logstash-encoder.version>
     </properties>
 
     <dependencyManagement>
@@ -111,6 +112,13 @@
                 <groupId>com.googlecode.libphonenumber</groupId>
                 <artifactId>libphonenumber</artifactId>
                 <version>${libphonenumber.version}</version>
+            </dependency>
+
+            <!-- Structured JSON logging -->
+            <dependency>
+                <groupId>net.logstash.logback</groupId>
+                <artifactId>logstash-logback-encoder</artifactId>
+                <version>${logstash-encoder.version}</version>
             </dependency>
 
             <!-- Resilience4j Circuit Breaker -->

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trash2, Plus, Minus, ShoppingBag, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { Trash2, Plus, Minus, ShoppingBag, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useCart } from '../contexts/CartContext';
 import { toast } from 'sonner';
@@ -9,7 +9,6 @@ import api, { formatImageUrl, FALLBACK_FOIL_IMAGE } from '../utils/api';
 import PageLoader from '../components/ui/PageLoader';
 import settingsService from '../services/settings.service';
 import apiClient from '../services/core/apiClient';
-import { calculateCheckoutPricing } from '../utils/checkoutPricing';
 import { getProductPricing } from '../utils/productPricing';
 
 const Cart = () => {

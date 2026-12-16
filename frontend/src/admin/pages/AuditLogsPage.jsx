@@ -3,13 +3,12 @@ import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
-  Shield, Activity, Search, ChevronDown, ChevronUp,
-  Fingerprint, Clock, User, HardDrive, Filter,
+  Shield, Activity, Search,
+  Fingerprint, Clock, User, HardDrive,
   AlertTriangle, CheckCircle2, RefreshCw, Eye, Download
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import TablePagination from '../../components/ui/TablePagination';
-import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../../contexts/AuthContext';
 import { useProgress } from '../../components/ui/ProgressToast';
 

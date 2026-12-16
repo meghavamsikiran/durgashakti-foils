@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Settings, Menu, User } from 'lucide-react';
+import { Menu, User } from 'lucide-react';
 
 const ProfileHeader = ({ user, activeTab, onMenuClick }) => {
   const getTabLabel = () => {

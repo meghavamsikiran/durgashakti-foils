@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import { isAdminRole, isSuperAdminRole } from '../constants/rbac';
+import { isAdminRole } from '../constants/rbac';
 import PageLoader from '../../components/ui/PageLoader';
 import authService from '../../services/auth.service';
 import { toast } from 'sonner';

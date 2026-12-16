@@ -67,7 +67,7 @@ const Dashboard = () => {
     window.addEventListener('request-account-deletion', handleDeleteAccount);
     return () => window.removeEventListener('request-account-deletion', handleDeleteAccount);
   // Empty deps — handler is stable because it reads from refs, not the closure.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, []);
 
   useEffect(() => {

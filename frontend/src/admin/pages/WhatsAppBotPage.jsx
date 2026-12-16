@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
-  MessageSquare, Phone, Save, Bot, CheckCircle2, 
+  MessageSquare, Phone, Save, Bot, 
   Send, ShieldCheck, Sparkles, Key, Smartphone,
   Eye, EyeOff, Copy, Check
 } from 'lucide-react';

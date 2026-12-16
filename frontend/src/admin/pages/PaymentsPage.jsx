@@ -2,12 +2,10 @@ import React, { useEffect, useState, useCallback } from 'react';
 import adminService from '../services/admin.service';
 import { 
   CreditCard, IndianRupee, AlertCircle, CheckCircle2, 
-  Search, Calendar, Filter, ArrowUpRight, ArrowDownLeft, RefreshCcw, XCircle, Clock, Copy
+  Search, Calendar, Filter, ArrowUpRight, ArrowDownLeft, XCircle, Clock, Copy
 } from 'lucide-react';
 import TablePagination from '../../components/ui/TablePagination';
 import { toast } from 'sonner';
-import PageLoader from '../../components/ui/PageLoader';
-import DateFilterPopover from '../../components/ui/DateFilterPopover';
 import apiClient from '../../services/core/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
 const DATE_PRESETS = [

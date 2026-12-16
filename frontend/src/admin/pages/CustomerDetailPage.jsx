@@ -1,9 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  User, Mail, Phone, Calendar, MapPin, 
+import { Mail, Phone, Calendar, MapPin, 
   ShoppingBag, Star, ArrowLeft, Trash2, ShieldCheck, 
-  ExternalLink, IndianRupee, Clock, CheckCircle2, ShieldAlert,
+  ExternalLink, CheckCircle2,
   MessageSquareReply, Eye, EyeOff, Pencil, Play, X, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';

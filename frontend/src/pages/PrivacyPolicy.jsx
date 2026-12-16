@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Eye, Lock, FileText, Globe, Key } from 'lucide-react';
+import { ShieldCheck, Eye, Lock, Globe, Key } from 'lucide-react';
 import { fadeInUp, staggerContainer } from '../animations/variants';
 
 const PrivacyPolicy = () => {

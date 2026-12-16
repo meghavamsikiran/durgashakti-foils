@@ -2,16 +2,15 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
-import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../../utils/api';
+import { getProductImage, FALLBACK_FOIL_IMAGE } from '../../utils/api';
 import { 
   Boxes, TrendingDown, IndianRupee, BarChart3, 
   Search, RefreshCw, PlusCircle, MinusCircle, 
-  X, AlertTriangle, ArrowRight, PackageOpen,
+  X,
   LayoutGrid, Zap, Filter
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import TablePagination from '../../components/ui/TablePagination';
-import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../../contexts/AuthContext';
 
 const ADMIN_PRODUCTS_CACHE_PATH = '/admin/products';

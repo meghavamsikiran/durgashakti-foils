@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
   CreditCard, ArrowUpRight, ArrowDownLeft, Search, Filter, 
-  ChevronDown, Calendar, XCircle, Clock, IndianRupee, CheckCircle2, AlertCircle, Copy
+  ChevronDown, Calendar, XCircle, Clock, AlertCircle, Copy
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/button';

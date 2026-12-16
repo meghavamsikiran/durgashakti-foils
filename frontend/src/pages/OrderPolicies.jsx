@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldAlert, Truck, RefreshCw, Landmark, AlertCircle, Clock, Zap } from 'lucide-react';
+import { ShieldAlert, Truck, RefreshCw, Landmark, Zap } from 'lucide-react';
 import { fadeInUp, staggerContainer } from '../animations/variants';
 
 const OrderPolicies = () => {

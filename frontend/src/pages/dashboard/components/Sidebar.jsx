@@ -1,8 +1,7 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { 
   User, LogOut, Package, CreditCard, Heart, 
-  MapPin, X, LayoutDashboard, MessageSquare, Sun, Moon, Wallet
+  MapPin, X, MessageSquare, Sun, Moon, Wallet
 } from 'lucide-react';
 
 const Sidebar = ({ user, activeTab, wishlistCount, onLogout, sidebarOpen, setSidebarOpen, navigate }) => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Camera, Upload, X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Camera, X, Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button';
 import PageLoader from '../components/ui/PageLoader';

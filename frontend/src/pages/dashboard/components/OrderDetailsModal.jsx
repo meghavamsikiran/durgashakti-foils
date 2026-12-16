@@ -1,10 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Package, Truck, CreditCard, ExternalLink, Calendar, MapPin, Phone, Upload, Info, Wallet, Clock, Check, Copy } from 'lucide-react';
+import { X, Package, Truck, CreditCard, ExternalLink, Calendar, MapPin, Phone, Upload, Info, Check, Copy } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../../../utils/api';
 import { useProgress } from '../../../components/ui/ProgressToast';
-import paymentService from '../../../services/payment.service';
 import apiClient from '../../../services/core/apiClient';
 import { toast } from 'sonner';
 

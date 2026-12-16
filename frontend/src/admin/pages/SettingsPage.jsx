@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import {
-  Settings, Building2, Phone, Mail, MapPin,
+  Settings,
   ShieldCheck, Save, Globe, Lock, Cpu,
-  Cloud, Database, RefreshCcw, Timer, Megaphone, Sparkles, Play,
-  Instagram, Facebook, Youtube, Star, MessageSquare, Users, IndianRupee
+  Cloud, Database, Timer, Megaphone, Sparkles, Play, Star, Users, IndianRupee
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import PageLoader from '../../components/ui/PageLoader';
 
 const formatToLocalInput = (isoString) => {
   if (!isoString) return '';
@@ -137,8 +134,8 @@ const SettingsPage = () => {
   ];
 
   const applyMagicTheme = (setText, themesArray, currentText) => {
-    let currentIndex = themesArray.indexOf(currentText);
-    let nextIndex = (currentIndex + 1) % themesArray.length;
+    const currentIndex = themesArray.indexOf(currentText);
+    const nextIndex = (currentIndex + 1) % themesArray.length;
     setText(themesArray[nextIndex]);
     toast.success('✨ Magic Theme Applied & Grammar Polished!', {
       description: 'The banner text has been professionally formatted.'

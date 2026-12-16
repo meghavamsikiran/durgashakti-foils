@@ -660,7 +660,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
 
     // Deterministic pseudo-random generator (seeded so crease field is 100% stable & cached)
     const pseudoRandom = (seed) => {
-      let s = Math.sin(seed) * 10000;
+      const s = Math.sin(seed) * 10000;
       return s - Math.floor(s);
     };
 
@@ -831,7 +831,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
     let dragStartClientX = 0;
     let velocityY = 0;
     let velocityX = 0;
-    let isAutoSpinning = false;
+    const isAutoSpinning = false;
     let targetPresetY = null;
     let targetPresetX = null;
     let isPresetActive = false;

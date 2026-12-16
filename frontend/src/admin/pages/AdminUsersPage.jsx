@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { PERMISSION_GROUPS, ROLE_TEMPLATES, getAllPermissionKeys } from '../constants/rbac';
-import PageLoader from '../../components/ui/PageLoader';
 import TablePagination from '../../components/ui/TablePagination';
 import { useAuth } from '../../contexts/AuthContext';
 

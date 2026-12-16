@@ -1,15 +1,14 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { ShoppingCart, Heart, Trash2, Plus, Minus, Bell, X, Check, Ticket, Star } from 'lucide-react';
+import { ShoppingCart, Heart, Trash2, Plus, Minus, Bell, X, Ticket, Star } from 'lucide-react';
 import { Button } from './ui/button';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'sonner';
-import api, { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../utils/api';
+import api, { getProductImage, FALLBACK_FOIL_IMAGE } from '../utils/api';
 import { getProductPricing } from '../utils/productPricing';
-import { getBadgeClasses, getProductBadge } from '../utils/productBadges';
-import StarRating from './reviews/StarRating';
+import { getProductBadge } from '../utils/productBadges';
 
 const ProductCard = ({ product }) => {
   const navigate = useNavigate();

@@ -106,7 +106,7 @@ export const useOrders = () => {
     }, interval);
 
     return () => clearInterval(intervalRef.current);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [fetchOrdersSilent]);
 
   return { orders, loading, error, fetchOrders, cancelOrder, returnOrder };

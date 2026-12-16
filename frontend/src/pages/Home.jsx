@@ -5,7 +5,6 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import './landing/styles/landing-v2.css';
 import FoilRollCanvasReact from './landing/components/FoilRollCanvasReact';
 import {
-  ArrowRight,
   Leaf,
   Flame,
   ShieldCheck,
@@ -16,7 +15,6 @@ import {
   Check,
   X,
   Star,
-  MoreVertical,
   Utensils,
   Building2,
   ShoppingBag,

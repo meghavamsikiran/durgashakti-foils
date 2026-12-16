@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { ShieldAlert, BookOpen, AlertOctagon, HelpCircle, Landmark, ShieldCheck, Mail } from 'lucide-react';
+import { ShieldAlert, BookOpen, AlertOctagon, HelpCircle, Landmark, Mail } from 'lucide-react';
 import { fadeInUp, staggerContainer } from '../animations/variants';
 
 const TermsOfService = () => {

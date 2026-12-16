@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Package, Truck, CreditCard, ExternalLink, Calendar, MapPin, Phone, Upload, Info, Wallet, ArrowLeft, X, Check, ArrowRight, Star, Clock, Copy, ChevronDown, AlertCircle } from 'lucide-react';
+import { Package, Truck, CreditCard, ExternalLink, Phone, Upload, Info, Wallet, X, Check, Star, Clock, Copy, ChevronDown, AlertCircle } from 'lucide-react';
 import { Button } from './../components/ui/button';
 import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from './../utils/api';
 import { useProgress } from './../components/ui/ProgressToast';
@@ -45,7 +45,7 @@ const OrderDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { startProgress, updateProgress, finishProgress } = useProgress();
-  // eslint-disable-next-line no-unused-vars
+   
   const { addToCart, clearCart } = useCart();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -189,7 +189,7 @@ const OrderDetailsPage = () => {
   const fetchOrder = useCallback(async (silent = false) => {
     // Check direct detail cache for instant smooth load without partial data flickering
     const cachedDetail = apiClient.getCachedDataSync(`/orders/${id}`);
-    let foundOrder = cachedDetail?.data || null;
+    const foundOrder = cachedDetail?.data || null;
     
     if (foundOrder && foundOrder.items) {
       setOrder(foundOrder);

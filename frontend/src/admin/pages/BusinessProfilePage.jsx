@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
-import apiClient from '../../services/core/apiClient';
 import {
   Building2, Phone, Mail, MapPin, Globe, Save,
   Instagram, Facebook, ShieldCheck
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
-import PageLoader from '../../components/ui/PageLoader';
 
 const WhatsApp = (props) => (
   <svg

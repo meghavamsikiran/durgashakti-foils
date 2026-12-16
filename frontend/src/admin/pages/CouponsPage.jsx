@@ -1,15 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { 
-  Ticket, Plus, Search, Edit2, Trash2, Settings, 
-  Check, X, TrendingUp, Coins, IndianRupee, Calendar, Info, Loader2, Megaphone, Sparkles, Copy, Star, UserCheck, Filter, Download
+  Ticket, Plus, Search, Edit2, Trash2, Settings, X, TrendingUp, Coins, IndianRupee, Calendar, Info, Loader2, Megaphone, Sparkles, Copy, Star, UserCheck, Filter, Download
 } from 'lucide-react';
 import { toast } from 'sonner';
 import couponService from '../../services/coupon.service';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { Button } from '../../components/ui/button';
-import PageLoader from '../../components/ui/PageLoader';
 import { useProgress } from '../../components/ui/ProgressToast';
 
 import TablePagination from '../../components/ui/TablePagination';
@@ -1297,7 +1295,7 @@ const CouponsPage = () => {
       };
 
       // If this theme is active, deactivate all other themes
-      let updatedBannersList = (customBanners || []).filter(b => b !== null && b !== undefined).map(b => {
+      const updatedBannersList = (customBanners || []).filter(b => b !== null && b !== undefined).map(b => {
         if (b.id === currentFormId) {
           return newBannerTheme;
         }

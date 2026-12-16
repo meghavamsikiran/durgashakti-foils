@@ -3,10 +3,9 @@ import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
   Users, UserCheck, Star, IndianRupee, 
-  Search, Mail, Phone, Calendar, ToggleLeft, ToggleRight
+  Search, Mail, Phone, Calendar
 } from 'lucide-react';
 import TablePagination from '../../components/ui/TablePagination';
-import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../../contexts/AuthContext';
 
 const CustomersPage = () => {

@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import apiClient from '../../services/core/apiClient';
 import { toast } from 'sonner';
 import { 
-  Wallet, PlusCircle, Ticket, User, Search, 
-  CheckCircle2, AlertCircle, Clock, ShieldAlert, ArrowDownLeft, ArrowUpRight, Copy, RefreshCw
+  Wallet, PlusCircle, Ticket, Search, 
+  CheckCircle2, AlertCircle, ShieldAlert, ArrowDownLeft, Copy, RefreshCw
 } from 'lucide-react';
 
 const MultiSelectDropdown = ({ options, selectedValues, onChange, placeholder, allowAll = false, allLabel = "All Customers" }) => {

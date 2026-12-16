@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Home, Briefcase, MapPin, CheckCircle2, Plus, ArrowLeft, ArrowRight, Loader2, LocateFixed } from 'lucide-react';
+import { Home, Briefcase, MapPin, CheckCircle2, ArrowLeft, ArrowRight, Loader2, LocateFixed } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
 import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
-import PhoneInput from 'react-phone-number-input';
 import 'react-phone-number-input/style.css';
 import { usePincodeLookup } from '../../../hooks/usePincodeLookup';
 import { useGeoLocationAddress } from '../../../hooks/useGeoLocationAddress';

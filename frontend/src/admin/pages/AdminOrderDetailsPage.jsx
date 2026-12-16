@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import {
-  ShoppingBag, Clock, CheckCircle2, Truck, AlertCircle,
-  XCircle, RefreshCcw, IndianRupee, Eye, Check, Copy, ArrowLeft
+  ShoppingBag, Clock, Truck,
+  XCircle, RefreshCcw, Check, Copy
 } from 'lucide-react';
 import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../../contexts/AuthContext';

@@ -1,19 +1,18 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, 
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  BarChart, Bar, PieChart, Pie, Cell, 
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   AreaChart, Area
 } from 'recharts';
 import { 
-  TrendingUp, Package, Users, ShoppingBag, IndianRupee, 
-  Download, Calendar, Search, Activity, Zap, Trophy,
-  AlertTriangle, CheckCircle, Percent, Clock, CreditCard, Wallet
+  TrendingUp, IndianRupee, 
+  Download, Search, Zap, Trophy,
+  AlertTriangle, CheckCircle, Percent, CreditCard, Wallet
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { toast } from 'sonner';
-import PageLoader from '../../components/ui/PageLoader';
 import { useProgress } from '../../components/ui/ProgressToast';
 import { downloadXlsx } from '../../utils/xlsxExport';
 

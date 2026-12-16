@@ -2,9 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Trash2, ChevronLeft, ChevronRight, ShoppingCart, Ticket } from 'lucide-react';
 import { Button } from '../../../components/ui/button';
-import PageLoader from '../../../components/ui/PageLoader';
 import { useCart } from '../../../contexts/CartContext';
-import { formatImageUrl, getProductImage, FALLBACK_FOIL_IMAGE } from '../../../utils/api';
+import { getProductImage, FALLBACK_FOIL_IMAGE } from '../../../utils/api';
 import { getProductPricing } from '../../../utils/productPricing';
 import StarRating from '../../../components/reviews/StarRating';
 

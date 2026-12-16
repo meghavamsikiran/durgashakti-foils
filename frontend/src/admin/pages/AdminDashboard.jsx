@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
-  LayoutDashboard, ShoppingBag, Zap, Package, 
-  Users, IndianRupee, TrendingUp, Calendar,
-  ArrowUpRight, Target, Activity, Trophy, Clock, CheckCircle2, ShieldAlert, Wallet, CreditCard
+  LayoutDashboard, ShoppingBag, Package, 
+  Users, IndianRupee, Trophy, Clock, ShieldAlert, Wallet
 } from 'lucide-react';
-import PageLoader from '../../components/ui/PageLoader';
 import DateFilterPopover from '../../components/ui/DateFilterPopover';
 
 const AdminDashboard = () => {
