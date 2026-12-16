@@ -3,21 +3,12 @@ WORKDIR /app
 COPY pom.xml .
 COPY shared-core/ shared-core/
 COPY api-gateway/ api-gateway/
-COPY auth-service/ auth-service/
-COPY user-service/ user-service/
-COPY catalog-service/ catalog-service/
-COPY order-service/ order-service/
-COPY admin-service/ admin-service/
-COPY email-service/ email-service/
-COPY monolith-service/ monolith-service/
-COPY ai-chat-service/ ai-chat-service/
-RUN mvn clean package -DskipTests
+RUN mvn clean package -DskipTests --projects shared-core,api-gateway
 
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 RUN groupadd --system appgroup && useradd --system --gid appgroup --no-create-home appuser
 COPY --from=builder /app/api-gateway/target/api-gateway-1.0.0.jar app.jar
-COPY uploads/ uploads/
 RUN chown -R appuser:appgroup /app
 USER appuser
 EXPOSE 8080
