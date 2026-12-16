@@ -9,7 +9,11 @@ const REQUIRED_ENV = {
   },
 };
 
-const OPTIONAL_ENV = {};
+const OPTIONAL_ENV = {
+  REACT_APP_ANALYTICS_ENDPOINT: {
+    description: 'URL to POST Web Vitals JSON (sendBeacon). Omit to log to console only.',
+  },
+};
 
 export const validateEnv = () => {
   const errors = [];

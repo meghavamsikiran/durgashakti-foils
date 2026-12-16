@@ -58,6 +58,7 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.185.1",
     "vaul": "^1.1.2",
+    "web-vitals": "^6.2.3",
     "zod": "^3.24.4"
   },
   "scripts": {
@@ -65,7 +66,9 @@
     "build": "craco build",
     "test": "craco test",
     "test:unit": "vitest run",
-    "test:unit:watch": "vitest"
+    "test:unit:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "proxy": "http://localhost:8080",
   "browserslist": {
@@ -85,6 +88,7 @@
     "@craco/craco": "^7.1.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "9.23.0",
+    "@playwright/test": "^1.66.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
