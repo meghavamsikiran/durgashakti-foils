@@ -12,19 +12,21 @@ import { ProgressProvider } from './components/ui/ProgressToast';
 import RouteTransitionLoader from './components/ui/RouteTransitionLoader';
 import SuspenseTrigger from './components/ui/SuspenseTrigger';
 
-// Eagerly loaded (critical path)
+// Eagerly loaded (true critical path — / only)
 import Home from './pages/Home';
-import Shop from './pages/Shop';
-import ProductDetail from './pages/ProductDetail';
-import Login from './pages/Login';
-import ForgotPassword from './pages/ForgotPassword';
-import Cart from './pages/Cart';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import OrderPolicies from './pages/OrderPolicies';
-import PrivacyPolicy from './pages/PrivacyPolicy';
-import LandingPage from './pages/LandingPage';
-import TermsOfService from './pages/TermsOfService';
+
+// Lazy loaded (public routes — split on first visit)
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const Shop = lazy(() => import('./pages/Shop'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Login = lazy(() => import('./pages/Login'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const Cart = lazy(() => import('./pages/Cart'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const OrderPolicies = lazy(() => import('./pages/OrderPolicies'));
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
+const TermsOfService = lazy(() => import('./pages/TermsOfService'));
 
 // Lazy loaded (authenticated routes)
 const Checkout = lazy(() => import('./pages/Checkout'));
@@ -59,11 +61,11 @@ const AdminProfilePage = lazy(() => import('./admin/pages/AdminProfilePage'));
 const BusinessProfilePage = lazy(() => import('./admin/pages/BusinessProfilePage'));
 const ReviewsPage = lazy(() => import('./admin/pages/ReviewsPage'));
 
-import NotFound from './pages/NotFound';
+const NotFound = lazy(() => import('./pages/NotFound'));
+const Maintenance = lazy(() => import('./pages/Maintenance'));
+const AiAssistant = lazy(() => import('./components/AiAssistant'));
 
 import './App.css';
-import Maintenance from './pages/Maintenance';
-import AiAssistant from './components/AiAssistant';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -256,7 +258,7 @@ function AppRoutes() {
         </Suspense>
         </ErrorBoundary>
         {!isAdminPath && !isLandingPath && !(isProtectedRoute && authLoading) && <Footer />}
-        {!isAdminPath && !isLandingPath && <AiAssistant />}
+        {!isAdminPath && !isLandingPath && <Suspense fallback={null}><AiAssistant /></Suspense>}
         <Toaster position="top-center" closeButton visibleToasts={1} />
       </div>
       </ProgressProvider>
@@ -271,7 +273,7 @@ function App() {
   const showMaintenance = isMaintenanceMode && (!isLocal || process.env.REACT_APP_FORCE_MAINTENANCE === 'true');
 
   if (showMaintenance) {
-    return <Maintenance />;
+    return <Suspense fallback={null}><Maintenance /></Suspense>;
   }
 
   return (

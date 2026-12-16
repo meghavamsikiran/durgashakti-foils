@@ -5,7 +5,11 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "chat_messages")
+@Table(name = "chat_messages", indexes = {
+        @Index(name = "ix_chat_messages_session_id", columnList = "session_id"),
+        @Index(name = "ix_chat_messages_user_id", columnList = "user_id"),
+        @Index(name = "ix_chat_messages_created_at", columnList = "created_at")
+})
 public class ChatMessage {
 
     @Id
