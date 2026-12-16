@@ -22,7 +22,7 @@ export const useWishlist = () => {
     try {
       const data = await wishlistService.getWishlist();
       setWishlist(data || []);
-    } catch (err) {
+    } catch {
       // Handled by interceptor
     } finally {
       setLoading(false);
@@ -40,7 +40,7 @@ export const useWishlist = () => {
       if (refreshUser) refreshUser();
       // Silently refetch in the background to ensure synchronization
       await fetchWishlist(true);
-    } catch (err) {
+    } catch {
       // Rollback on failure
       setWishlist(previousWishlist);
       toast.error('Failed to update wishlist');
@@ -53,7 +53,7 @@ export const useWishlist = () => {
       setWishlist([]);
       if (refreshUser) refreshUser();
       toast.success('Wishlist cleared');
-    } catch (err) {
+    } catch {
       toast.error('Failed to clear wishlist');
     }
   };

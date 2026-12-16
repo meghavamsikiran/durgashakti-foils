@@ -30,7 +30,7 @@ export const useOrders = () => {
       const data = await orderService.getOrders(undefined, { silent: true, timeout: 90000 });
       setOrders(data || []);
       ordersRef.current = data || [];
-    } catch (err) {
+    } catch {
       // Only show error if we have no data to fall back on.
       // If cached orders are already visible, keep them and fail silently.
       setOrders(prev => {
@@ -50,7 +50,7 @@ export const useOrders = () => {
       setError(null);
       setOrders(response.data || []);
       ordersRef.current = response.data || [];
-    } catch (err) {
+    } catch {
       // Ignore background fetch errors to prevent user distraction
     }
   }, []);
@@ -70,7 +70,7 @@ export const useOrders = () => {
       await orderService.cancelOrder(orderId);
       toast.success('Order cancelled');
       fetchOrders();
-    } catch (err) {
+    } catch {
       // Handled by interceptor
     }
   };
@@ -81,7 +81,7 @@ export const useOrders = () => {
       toast.success('Return request submitted successfully');
       fetchOrders();
       return true;
-    } catch (err) {
+    } catch {
       return false;
     }
   };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
@@ -70,7 +70,6 @@ const PhoneIcon = ({ className }) => (
 
 const AdminOrderDetailsPage = () => {
   const { id: orderId } = useParams();
-  const navigate = useNavigate();
   const { hasPermission } = useAuth();
   
   // FIX BUG-20: Use sessionStorage instead of localStorage so cached order
@@ -80,13 +79,13 @@ const AdminOrderDetailsPage = () => {
     try {
       const cached = sessionStorage.getItem(`admin_order_detail_${orderId}`);
       return cached ? JSON.parse(cached) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
 
   const [loading, setLoading] = useState(!order);
-  const [submitting, setSubmitting] = useState(false);
+  const [_submitting, setSubmitting] = useState(false);
   const [refundModal, setRefundModal] = useState(null);
   const [refundAmountInput, setRefundAmountInput] = useState('');
   const [upiVpaInput, setUpiVpaInput] = useState('');
@@ -115,7 +114,7 @@ const AdminOrderDetailsPage = () => {
       try {
         // FIX BUG-20: Write to sessionStorage (auto-cleared on tab close).
         sessionStorage.setItem(`admin_order_detail_${orderId}`, JSON.stringify(response.data));
-      } catch (e) {}
+      } catch {}
     } catch (err) {
       toast.error(err.message || 'Failed to fetch order details');
     } finally {
@@ -377,7 +376,7 @@ const AdminOrderDetailsPage = () => {
     }
   };
 
-  const handleOpenRefundModal = async (productId, item) => {
+  const _handleOpenRefundModal = async (productId, item) => {
     const calc = item.refund_calculations || {};
     const initialAmount = parseFloat(calc.refundable_amount || 0);
     const courierCost = ['REFUND_COMPLETED', 'REFUND_INITIATED'].includes(item.return_status) ? 0 : parseFloat(item.self_shipping_details?.courier_cost || 0);
@@ -391,7 +390,7 @@ const AdminOrderDetailsPage = () => {
       if (response.data?.vpa) {
         setUpiVpaInput(response.data.vpa);
       }
-    } catch (err) {
+    } catch {
       // Ignore
     } finally {
       setIsFetchingVpa(false);
@@ -425,7 +424,7 @@ const AdminOrderDetailsPage = () => {
       if (response.data?.vpa) {
         setUpiVpaInput(response.data.vpa);
       }
-    } catch (err) {
+    } catch {
       // Ignore
     } finally {
       setIsFetchingVpa(false);

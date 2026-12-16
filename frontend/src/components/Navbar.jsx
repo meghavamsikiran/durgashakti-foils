@@ -315,7 +315,7 @@ const Navbar = () => {
       const regexStart = /^[\s\p{Emoji_Presentation}\p{Extended_Pictographic}✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]/u;
       const regexEnd = /[\p{Emoji_Presentation}\p{Extended_Pictographic}✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]\s*$/u;
       return regexStart.test(str) || regexEnd.test(str);
-    } catch (e) {
+    } catch {
       const fallbackStart = /^[\s\uD800-\uDBFF\uDC00-\uDFFF✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]/;
       const fallbackEnd = /[\uD800-\uDBFF\uDC00-\uDFFF✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]\s*$/;
       return fallbackStart.test(str) || fallbackEnd.test(str);
@@ -358,7 +358,7 @@ const Navbar = () => {
         <div className="w-full bg-[#030504] text-white overflow-hidden py-2 relative border-b border-white/10">
           <div className="flex whitespace-nowrap animate-marquee">
             <div className="flex">
-              {bannerItems.map((item, index) => {
+              {bannerItems.map((item, _index) => {
                 const showFavicon = bannerConfig.use_favicon !== false;
                 return (
                   <span key={item.id} className="text-[10px] font-black uppercase tracking-[0.2em] px-16 border-r border-white/10 flex items-center gap-3">
@@ -371,7 +371,7 @@ const Navbar = () => {
               })}
             </div>
             <div className="flex">
-              {bannerItems.map((item, index) => {
+              {bannerItems.map((item, _index) => {
                 const showFavicon = bannerConfig.use_favicon !== false;
                 return (
                   <span key={`dup-${item.id}`} className="text-[10px] font-black uppercase tracking-[0.2em] px-16 border-r border-white/10 flex items-center gap-3">

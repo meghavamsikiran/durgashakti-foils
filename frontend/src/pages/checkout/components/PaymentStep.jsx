@@ -8,8 +8,8 @@ import apiClient from '../../../services/core/apiClient';
 const PaymentStep = ({ paymentMethod, setPaymentMethod, onSetPaymentMethod, codEnabled = true, shippingSettings, publicSettings: propPublicSettings, subtotal = 0, onBack }) => {
   const selectPaymentMethod = onSetPaymentMethod || setPaymentMethod;
   const config = normalizeShippingSettings(shippingSettings);
-  const minCod = config.minimumCodAmount;
-  const maxCod = config.maximumCodAmount;
+  const _minCod = config.minimumCodAmount;
+  const _maxCod = config.maximumCodAmount;
   const codCharge = config.codCharge;
 
   const [walletBalance, setWalletBalance] = React.useState(() => {
@@ -28,7 +28,7 @@ const PaymentStep = ({ paymentMethod, setPaymentMethod, onSetPaymentMethod, codE
       try {
         const res = await apiClient.get('/user/wallet');
         if (res.data) setWalletBalance(res.data.balance || 0);
-      } catch (err) {}
+      } catch {}
     };
     fetchWallet();
   }, []);
@@ -42,7 +42,7 @@ const PaymentStep = ({ paymentMethod, setPaymentMethod, onSetPaymentMethod, codE
       try {
         const res = await apiClient.get('/settings/public');
         if (res.data) setPublicSettings(res.data);
-      } catch (err) {}
+      } catch {}
     };
     fetchPublicSettings();
   }, [propPublicSettings]);

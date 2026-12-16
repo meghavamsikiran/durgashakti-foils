@@ -42,7 +42,7 @@ const getFallbackCoupons = (banner) => (
 );
 
 // Helper to parse coupon from scrolling banner text if needed
-const parseCouponFromScrollingText = (bannerText, timerEnabled, timerTarget) => {
+const _parseCouponFromScrollingText = (bannerText, timerEnabled, timerTarget) => {
   const codeMatch = bannerText.match(/coupon code\s+([A-Z0-9_-]+)/i);
   if (!codeMatch) return null;
 
@@ -105,7 +105,7 @@ const PopupBanner = () => {
     let active = true;
     const retryRef = settingsRetryRef;
 
-    const fetchPromotedCoupons = async (attempt = 0) => {
+    const fetchPromotedCoupons = async (_attempt = 0) => {
       try {
         const data = await settingsService.getPublicSettings({ force: true, cacheBust: true });
         if (!active) return;
@@ -321,7 +321,7 @@ const PopupBanner = () => {
   const emoji_pattern = themeConfig.emoji_pattern || '⚡🎁🔥';
   const animation_style = themeConfig.animation_style || 'pulse';
   const border_color = themeConfig.border_color || 'border-amber-400';
-  const text_gradient = themeConfig.text_gradient || 'from-amber-300 via-orange-400 to-yellow-200';
+  const _text_gradient = themeConfig.text_gradient || 'from-amber-300 via-orange-400 to-yellow-200';
 
   // Grid layout class based on number of coupons to promote centering
   const cardContainerClass = coupons.length === 1

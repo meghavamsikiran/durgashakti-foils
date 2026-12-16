@@ -27,7 +27,7 @@ function getGuestTokenForSession(sessId) {
     const mapStr = localStorage.getItem('ai_guest_tokens_map');
     const map = mapStr ? JSON.parse(mapStr) : {};
     return map[sessId] || '';
-  } catch (e) {
+  } catch {
     return '';
   }
 }
@@ -39,7 +39,7 @@ function saveGuestTokenForSession(sessId, token) {
     const map = mapStr ? JSON.parse(mapStr) : {};
     map[sessId] = token;
     localStorage.setItem('ai_guest_tokens_map', JSON.stringify(map));
-  } catch (e) {}
+  } catch {}
 }
 
 export default function AiAssistant() {
@@ -101,7 +101,7 @@ export default function AiAssistant() {
         if (res.data?.company_profile?.companyPhone) {
           setHelplineNumber(res.data.company_profile.companyPhone);
         }
-      } catch (ignored) {}
+      } catch {}
     };
     fetchHelpline();
   }, []);
@@ -239,7 +239,7 @@ export default function AiAssistant() {
         saveGuestTokenForSession(sessionId, res.data.guestToken);
       }
       setMessages((prev) => [...prev, { sender: 'bot', text: res.data.response }]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         { sender: 'bot', text: 'Sorry, I am facing connectivity issues. Please try again in a moment.' }

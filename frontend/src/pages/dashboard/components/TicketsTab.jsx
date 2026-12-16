@@ -27,7 +27,7 @@ const TicketsTab = () => {
   const { ticketId } = useParams();
   // FIX BUG-26: Use navigate() for in-app routing instead of window.open (new tab).
   const navigate = useNavigate();
-  const [expandedTicketId, setExpandedTicketId] = useState(ticketId || null);
+  const [_expandedTicketId, setExpandedTicketId] = useState(ticketId || null);
   const [copiedTicketId, setCopiedTicketId] = useState(null);
 
   // States for Customer Response composer inside open tickets
@@ -74,7 +74,7 @@ const TicketsTab = () => {
       }
       const res = await contactService.getMyTickets();
       setTickets(res.items || []);
-    } catch (err) {
+    } catch {
       // Silently ignore background fetch errors — cached tickets stay visible.
       // Only set empty state if we have nothing to show.
       setTickets(prev => prev);
@@ -223,15 +223,15 @@ const TicketsTab = () => {
         minute: '2-digit',
         hour12: true
       });
-    } catch (e) {
+    } catch {
       return utcTimestampStr;
     }
   };
 
-  const parseReplies = (replyMessage) => {
-    if (!replyMessage) return [];
+  const parseReplies = (_replyMessage) => {
+    if (!_replyMessage) return [];
     // Split on [Admin - or [Customer - or old format [DD MMM YYYY, hh:mm AM/PM]
-    const blocks = replyMessage.split(/\n\n(?=\[(?:Admin\s*-\s*|Customer\s*-\s*|\d{1,2}\s+[A-Za-z]{3}\s+\d{4}))/);
+    const blocks = _replyMessage.split(/\n\n(?=\[(?:Admin\s*-\s*|Customer\s*-\s*|\d{1,2}\s+[A-Za-z]{3}\s+\d{4}))/);
     return blocks.map(block => {
       const trimmedBlock = block.trim();
       if (!trimmedBlock) return null;
@@ -267,7 +267,7 @@ const TicketsTab = () => {
     }).filter(Boolean);
   };
 
-  const getStatusBadge = (status, replyMessage) => {
+  const getStatusBadge = (status, _replyMessage) => {
     const s = (status || '').toLowerCase();
     if (s === 'resolved' || s === 'closed') {
       return (

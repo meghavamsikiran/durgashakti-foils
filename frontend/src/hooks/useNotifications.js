@@ -10,7 +10,7 @@ export const useNotifications = () => {
     try {
       const data = await notificationService.getNotifications();
       setNotifications(data || []);
-    } catch (err) {
+    } catch {
       // Handled by interceptor
     } finally {
       setLoading(false);
@@ -22,7 +22,7 @@ export const useNotifications = () => {
     try {
       await notificationService.markAsRead();
       fetchNotifications();
-    } catch (err) {
+    } catch {
       // Handled by interceptor
     }
   };

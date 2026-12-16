@@ -57,7 +57,7 @@ const AuditLogsPage = () => {
     }
   }, [search]);
 
-  const loadSilent = useCallback(async (pageNum = 1) => {
+  const _loadSilent = useCallback(async (pageNum = 1) => {
     try {
       const response = await apiClient.get('/admin/audit-logs', { params: { page: pageNum, limit: PAGE_SIZE, search }, silent: true });
       setRows(response.data?.items || []);

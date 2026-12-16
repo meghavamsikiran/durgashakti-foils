@@ -30,7 +30,7 @@ const CategoriesPage = () => {
       }
       const res = await adminService.getCategories();
       setCategories(res.data || []);
-    } catch (err) {
+    } catch {
       toast.error('Failed to load categories');
     } finally {
       setLoading(false);
@@ -77,7 +77,7 @@ const CategoriesPage = () => {
     
     try {
       await adminService.updateCategory(cat.id, { is_active: nextStatus });
-    } catch (err) {
+    } catch {
       // Revert if failed
       setCategories(prev => prev.map(c => c.id === cat.id ? { ...c, is_active: !nextStatus } : c));
       toast.error('Failed to toggle category status');
@@ -128,7 +128,7 @@ const CategoriesPage = () => {
       await adminService.deleteCategory(id);
       setCategories((prev) => prev.filter((cat) => cat.id !== id));
       toast.success('Category deleted successfully');
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete category');
     }
   };

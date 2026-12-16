@@ -61,7 +61,7 @@ const ProductsPage = () => {
   });
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [imageFile, setImageFile] = useState(null);
+  const [_imageFile, setImageFile] = useState(null);
   const [imageUploading, setImageUploading] = useState(false);
   const [mediaUploading, setMediaUploading] = useState(false);
   const [search, setSearch] = useState('');
@@ -76,8 +76,8 @@ const ProductsPage = () => {
   const ITEMS_PER_PAGE = 10;
   const [isEdit, setIsEdit] = useState(false);
   const [currentId, setCurrentId] = useState(null);
-  const [openVariantBadgeIndex, setOpenVariantBadgeIndex] = useState(null);
-  const [openFormBadge, setOpenFormBadge] = useState(false);
+  const [_openVariantBadgeIndex, _setOpenVariantBadgeIndex] = useState(null);
+  const [_openFormBadge, _setOpenFormBadge] = useState(false);
   const [form, setForm] = useState({
     name: '',
     description: '',
@@ -105,7 +105,7 @@ const ProductsPage = () => {
     return cached?.data?.metrics || null;
   });
   const [categories, setCategories] = useState([]);
-  const [statusSavingIds, setStatusSavingIds] = useState(() => new Set());
+  const [statusSavingIds, _setStatusSavingIds] = useState(() => new Set());
   const productFormRef = React.useRef(null);
 
   const resetForm = () => {
@@ -162,8 +162,7 @@ const ProductsPage = () => {
       adminService.getDashboardMetrics().then((mRes) => {
         setMetrics(mRes.data?.metrics || null);
       }).catch(() => {});
-    } catch (err) {
-      // Silently ignore — cached rows stay visible during cold-start.
+    } catch {
     } finally {
       setLoading(false);
     }
@@ -175,8 +174,7 @@ const ProductsPage = () => {
       const response = await apiClient.get(ADMIN_PRODUCTS_CACHE_PATH, { params, silent: true });
       setRows(response.data?.items || []);
       setTotal(response.data?.total || 0);
-    } catch (err) {
-      // Ignore background errors
+    } catch {
     }
   }, [requestFilters]);
 
@@ -184,7 +182,7 @@ const ProductsPage = () => {
     try {
       const response = await adminService.getCategories();
       setCategories(response.data || []);
-    } catch (err) {
+    } catch {
       try {
         const fallback = await adminService.getPublicCategories();
         setCategories(fallback.data || []);

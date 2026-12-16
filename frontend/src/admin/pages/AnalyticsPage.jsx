@@ -29,12 +29,12 @@ const COLORS = [
 const AnalyticsPage = () => {
   const [summary, setSummary] = useState({ metrics: {}, order_status_counts: {}, best_products: [], inventory: [], wallet_analytics: {} });
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [_refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [topLimit, setTopLimit] = useState(10);
-  const [timeframe, setTimeframe] = useState('All Time');
-  const [customStart, setCustomStart] = useState('');
-  const [customEnd, setCustomEnd] = useState('');
+  const [_topLimit, _setTopLimit] = useState(10);
+  const [timeframe, _setTimeframe] = useState('All Time');
+  const [customStart, _setCustomStart] = useState('');
+  const [customEnd, _setCustomEnd] = useState('');
   const { startProgress, updateProgress, finishProgress } = useProgress();
 
   const load = useCallback(async () => {
@@ -49,7 +49,7 @@ const AnalyticsPage = () => {
     try {
       const response = await adminService.getDashboardMetrics(timeframe, params);
       setSummary(response.data || { metrics: {}, order_status_counts: {}, best_products: [], inventory: [], wallet_analytics: {} });
-    } catch (error) {
+    } catch {
       toast.error("Failed to load dashboard metrics");
     } finally {
       setLoading(false);
@@ -67,7 +67,7 @@ const AnalyticsPage = () => {
     try {
       const response = await apiClient.get('/admin/analytics/summary', { params: { timeframe, ...params }, silent: true });
       setSummary(response.data || { metrics: {}, order_status_counts: {}, best_products: [], inventory: [], wallet_analytics: {} });
-    } catch (error) {
+    } catch {
       // Ignore background errors
     }
   }, [timeframe, customStart, customEnd]);
@@ -239,7 +239,7 @@ const AnalyticsPage = () => {
         fileType: 'spreadsheet',
         message: 'Business analytics report downloaded successfully!',
       });
-    } catch (err) {
+    } catch {
       toast.error('Failed to export business report Excel');
     }
   };

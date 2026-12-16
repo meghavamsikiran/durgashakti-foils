@@ -143,7 +143,7 @@ const DurgaMaaLoader = ({ show = true }) => {
           }
 
           ctx.putImageData(imgData, 0, 0);
-        } catch (e) {
+        } catch {
           // getImageData failed
         }
       } else {

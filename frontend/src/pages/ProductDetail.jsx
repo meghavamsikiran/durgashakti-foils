@@ -33,7 +33,7 @@ const ProductDetail = () => {
   const [notFound, setNotFound] = useState(false);
   const [adding, setAdding] = useState(false);
   const [quantity, setQuantity] = useState(1);
-  const { cart, addToCart, updateCartItem, removeFromCart, setPendingQty } = useCart();
+  const { cart, addToCart, _updateCartItem, _removeFromCart, setPendingQty } = useCart();
   const { user, refreshUser } = useAuth();
   const [wishlisting, setWishlisting] = useState(false);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
@@ -109,7 +109,7 @@ const ProductDetail = () => {
     try {
       await api.toggleWishlist(product.id);
       refreshUser().catch(() => {});
-    } catch (err) {
+    } catch {
       setOptimisticWishlist(previousState);
       toast.error('Failed to update wishlist');
     } finally {
@@ -129,7 +129,7 @@ const ProductDetail = () => {
       ]);
       setProduct(prodResponse.data);
       setNotFound(false);
-    } catch (error) {
+    } catch {
       setProduct(null);
       setNotFound(true);
       toast.error('Product not found');
@@ -138,7 +138,7 @@ const ProductDetail = () => {
     }
   }, [id, getInitialProduct]);
 
-  const fetchProductSilent = useCallback(async () => {
+  const _fetchProductSilent = useCallback(async () => {
     try {
       const [prodResponse] = await Promise.all([
         apiClient.get(`/products/${id}`, { silent: true }),

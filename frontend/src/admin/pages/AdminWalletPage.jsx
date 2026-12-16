@@ -101,8 +101,8 @@ const MultiSelectDropdown = ({ options, selectedValues, onChange, placeholder, a
 const AdminWalletPage = () => {
   const [customers, setCustomers] = useState([]);
   const [vouchers, setVouchers] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [_transactions, setTransactions] = useState([]);
+  const [_loading, setLoading] = useState(true);
   
   // Direct Credit State
   const [selectedUsers, setSelectedUsers] = useState([]);
@@ -200,7 +200,7 @@ const AdminWalletPage = () => {
       await handleSaveSettings({ enabled: targetState });
       setWalletEnabled(targetState);
       toast.success(`DSF Digital Wallet System has been ${targetState ? 'ENABLED' : 'DISABLED'} successfully!`);
-    } catch (err) {
+    } catch {
       toast.error('Failed to update wallet system status');
     } finally {
       setSavingWalletSettings(false);
@@ -213,7 +213,7 @@ const AdminWalletPage = () => {
       await handleSaveSettings({ returns_enabled: targetState });
       setReturnsEnabled(targetState);
       toast.success(`Wallet Order Returns & Refunds have been ${targetState ? 'ALLOWED' : 'DISABLED / BLOCKED'} successfully!`);
-    } catch (err) {
+    } catch {
       toast.error('Failed to update wallet return policy status');
     } finally {
       setSavingReturnSettings(false);

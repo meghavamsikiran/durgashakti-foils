@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
@@ -144,7 +144,6 @@ const patchOrderStatus = (order, status, extraData = {}) => {
 };
 
 const OrdersPage = () => {
-  const navigate = useNavigate();
   const location = useLocation();
   const { hasPermission } = useAuth();
   const [rows, setRows] = useState(() => {
@@ -214,9 +213,9 @@ const OrdersPage = () => {
   const [upiVpaInput, setUpiVpaInput] = useState('');
   const [isFetchingVpa, setIsFetchingVpa] = useState(false);
   const [selectedItemsForAction, setSelectedItemsForAction] = useState({});
-  const [bulkShipModal, setBulkShipModal] = useState(false);
+  const [_bulkShipModal, setBulkShipModal] = useState(false);
   const [bulkShipForm, setBulkShipForm] = useState({ courier: 'India Post', custom_carrier: '', expected_delivery_date: '', shipment_notes: '', pasted_text: '' });
-  const [selectedOrderIds, setSelectedOrderIds] = useState(() => new Set());
+  const [_selectedOrderIds, setSelectedOrderIds] = useState(() => new Set());
 
   React.useEffect(() => {
     if (messageModal && (messageModal.status === 'RETURN_APPROVED' || messageModal.status === 'RETURN_REJECTED')) {
@@ -264,8 +263,7 @@ const OrdersPage = () => {
       adminService.getDashboardMetrics().then((mRes) => {
         setMetrics(mRes.data || null);
       }).catch(() => {});
-    } catch (err) {
-      // Silently ignore fetch errors — cached rows stay visible during cold-start.
+    } catch {
     } finally {
       setLoading(false);
     }
@@ -306,8 +304,7 @@ const OrdersPage = () => {
         const updated = items.find((item) => item.id === prev.id);
         return updated ? updated : prev;
       });
-    } catch (err) {
-      // Ignore background errors
+    } catch {
     }
   }, [search, filter, dateFilter, courierFilter, paymentStatusFilter, paymentMethodFilter]);
 
@@ -470,7 +467,7 @@ const OrdersPage = () => {
         try {
           const params = { page: 1, limit: PAGE_SIZE, search: '', status_filter: s };
           await adminService.getOrders(params);
-        } catch (e) {
+        } catch {
           // Ignore prefetch errors
         }
       }
@@ -503,7 +500,7 @@ const OrdersPage = () => {
       setAdminMessage('');
       try {
         localStorage.removeItem(`admin_order_detail_${orderId}`);
-      } catch (e) {}
+      } catch {}
       const response = await adminService.updateOrderStatus(orderId, { status: newStatus, admin_message: message, ...extraData });
       apiClient.invalidateCache('/admin/orders');
       const serverOrder = response?.data?.order || (response?.data?.id ? response.data : null);
@@ -562,7 +559,7 @@ const OrdersPage = () => {
     try {
       try {
         localStorage.removeItem(`admin_order_detail_${orderId}`);
-      } catch (e) {}
+      } catch {}
       const response = await apiClient.post(`/admin/orders/${orderId}/items/${productId}/return-action`, { action, remarks });
       apiClient.invalidateCache('/admin/orders');
       const serverOrder = response?.data?.order;
@@ -629,7 +626,7 @@ const OrdersPage = () => {
     }
   };
 
-  const handleOpenRefundModal = async (orderId, productId, item) => {
+  const _handleOpenRefundModal = async (orderId, productId, item) => {
     const calc = item.refund_calculations || {};
     const initialAmount = parseFloat(calc.refundable_amount || 0);
     const courierCost = ['REFUND_COMPLETED', 'REFUND_INITIATED'].includes(item.return_status) ? 0 : parseFloat(item.self_shipping_details?.courier_cost || 0);
@@ -643,8 +640,7 @@ const OrdersPage = () => {
       if (response.data?.vpa) {
         setUpiVpaInput(response.data.vpa);
       }
-    } catch (err) {
-      // Ignore errors fetching VPA
+    } catch {
     } finally {
       setIsFetchingVpa(false);
     }
@@ -677,8 +673,7 @@ const OrdersPage = () => {
       if (response.data?.vpa) {
         setUpiVpaInput(response.data.vpa);
       }
-    } catch (err) {
-      // Ignore
+    } catch {
     } finally {
       setIsFetchingVpa(false);
     }
@@ -761,7 +756,7 @@ const OrdersPage = () => {
     }
   };
 
-  const confirmManualRefund = async (orderId) => {
+  const _confirmManualRefund = async (orderId) => {
     const toastId = toast.loading('Confirming manual refund...');
     try {
       setPendingActionIds(prev => new Set(prev).add(`${orderId}-REFUND_MANUAL`));
@@ -844,8 +839,8 @@ const OrdersPage = () => {
     }
     return true;
   });
-  const totalFilteredPages = Math.ceil(total / PAGE_SIZE);
-  const paginatedOrders = filtered;
+  const _totalFilteredPages = Math.ceil(total / PAGE_SIZE);
+  const _paginatedOrders = filtered;
 
   const getStats = () => {
     if (metrics && metrics.order_status_counts) {
@@ -2690,7 +2685,7 @@ const OrdersPage = () => {
 };
 
 // Simple Boxes icon for packed since lucide-react might not have specific PackageCheck
-const Boxes = ({ className }) => (
+const _Boxes = ({ className }) => (
   <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.71a2 2 0 0 0 2.06 0l3-1.71a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71l-3-1.71a2 2 0 0 0-2.06 0l-3 1.71z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 4.74-2.85"/><path d="M7 16.5v5.17"/><path d="M12.97 4.92A2 2 0 0 0 12 6.63v3.24a2 2 0 0 0 .97 1.71l3 1.71a2 2 0 0 0 2.06 0l3-1.71a2 2 0 0 0 .97-1.71V6.63a2 2 0 0 0-.97-1.71l-3-1.71a2 2 0 0 0-2.06 0l-3 1.71z"/><path d="m17 8.5-4.74-2.85"/><path d="m17 8.5 4.74-2.85"/><path d="M17 8.5v5.17"/><path d="M2.97 4.92A2 2 0 0 0 2 6.63v3.24a2 2 0 0 0 .97 1.71l3 1.71a2 2 0 0 0 2.06 0l3-1.71a2 2 0 0 0 .97-1.71V6.63a2 2 0 0 0-.97-1.71l-3-1.71a2 2 0 0 0-2.06 0l-3 1.71z"/><path d="m7 8.5-4.74-2.85"/><path d="m7 8.5 4.74-2.85"/><path d="M7 8.5v5.17"/></svg>
 );
 

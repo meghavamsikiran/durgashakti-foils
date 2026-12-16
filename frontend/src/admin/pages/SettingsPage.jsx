@@ -80,10 +80,10 @@ const SettingsPage = () => {
   const [instagramLink, setInstagramLink] = useState(initialState.instagramLink);
   const [facebookLink, setFacebookLink] = useState(initialState.facebookLink);
   const [whatsappLink, setWhatsappLink] = useState(initialState.whatsappLink);
-  const [saving, setSaving] = useState(false);
+  const [_saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(initialState.loaded);
   const [me, setMe] = useState(initialState.me);
-  const [codEnabled, setCodEnabled] = useState(initialState.codEnabled);
+  const [_codEnabled, setCodEnabled] = useState(initialState.codEnabled);
 
   // Scrolling Banner State
   const [bannerText1, setBannerText1] = useState(initialState.bannerText1);
@@ -102,14 +102,14 @@ const SettingsPage = () => {
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [_changingPassword, setChangingPassword] = useState(false);
 
   // WhatsApp Bot State
-  const [whatsappBotEnabled, setWhatsappBotEnabled] = useState(true);
-  const [whatsappBusinessNumber, setWhatsappBusinessNumber] = useState('919999999999');
-  const [whatsappApiToken, setWhatsappApiToken] = useState('');
-  const [whatsappPhoneNumberId, setWhatsappPhoneNumberId] = useState('');
-  const [savingWhatsApp, setSavingWhatsApp] = useState(false);
+  const [whatsappBotEnabled, _setWhatsappBotEnabled] = useState(true);
+  const [whatsappBusinessNumber, _setWhatsappBusinessNumber] = useState('919999999999');
+  const [whatsappApiToken, _setWhatsappApiToken] = useState('');
+  const [whatsappPhoneNumberId, _setWhatsappPhoneNumberId] = useState('');
+  const [_savingWhatsApp, setSavingWhatsApp] = useState(false);
 
   // Magic Wand Theme Generators
   const premiumThemes1 = [
@@ -237,7 +237,7 @@ const SettingsPage = () => {
     loadSilent();
   }, []);
 
-  const saveWhatsAppSettings = async () => {
+  const _saveWhatsAppSettings = async () => {
     try {
       setSavingWhatsApp(true);
       await adminService.updateSetting({
@@ -257,7 +257,7 @@ const SettingsPage = () => {
     }
   };
 
-  const save = async () => {
+  const _save = async () => {
     try {
       setSaving(true);
       await adminService.updateSetting({
@@ -298,7 +298,7 @@ const SettingsPage = () => {
     }
   };
 
-  const handleChangePassword = async () => {
+  const _handleChangePassword = async () => {
     if (!currentPassword || !newPassword) {
       toast.error('Please fill in both password fields');
       return;
@@ -320,7 +320,7 @@ const SettingsPage = () => {
     }
   };
 
-  const handleToggleCod = async (checked) => {
+  const _handleToggleCod = async (checked) => {
     try {
       setCodEnabled(checked);
       await adminService.updateSetting({
@@ -404,7 +404,7 @@ const SettingsPage = () => {
       const regexStart = /^[\s\p{Emoji_Presentation}\p{Extended_Pictographic}✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]/u;
       const regexEnd = /[\p{Emoji_Presentation}\p{Extended_Pictographic}✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]\s*$/u;
       return regexStart.test(str) || regexEnd.test(str);
-    } catch (e) {
+    } catch {
       const fallbackStart = /^[\s\uD800-\uDBFF\uDC00-\uDFFF✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]/;
       const fallbackEnd = /[\uD800-\uDBFF\uDC00-\uDFFF✨🌟🕉️🛡️🍃👑💎🎉⏳🔥⚡🎁🚀💰🎊]\s*$/;
       return fallbackStart.test(str) || fallbackEnd.test(str);

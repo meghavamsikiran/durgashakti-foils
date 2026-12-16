@@ -72,7 +72,7 @@ const BusinessProfilePage = () => {
       setInstagramLink(profile.instagramLink || 'https://www.instagram.com/durgashaktifoils_pvt.ltd/');
       setFacebookLink(profile.facebookLink || '');
       setWhatsappLink(profile.whatsappLink || profile.youtubeLink || '');
-    } catch (err) {
+    } catch {
       toast.error('Failed to load business profile settings');
     } finally {
       setLoaded(true);

@@ -107,7 +107,7 @@ const PermissionsSelector = ({ selectedPermissions, onChange, role }) => {
                 <div className="border-t border-slate-200 p-3 space-y-2 bg-white">
                   {group.permissions.map(perm => {
                     const checked = !!selectedPermissions[perm.id];
-                    const isSelected = Boolean(selectedPermissions[perm.id]);
+                    
                     return (
                       <div 
                         key={perm.id}
@@ -150,7 +150,7 @@ const TEMPLATE_COLORS = {
   CUSTOM: 'from-slate-400 to-slate-500'
 };
 
-const RoleTemplateSelector = ({ selectedTemplate, onSelectTemplate }) => {
+const _RoleTemplateSelector = ({ selectedTemplate, onSelectTemplate }) => {
   const templates = Object.entries(ROLE_TEMPLATES);
   return (
     <div className="space-y-3 mb-6">
@@ -303,7 +303,7 @@ const AdminUsersPage = () => {
       ]);
       setRows(usersRes.data || []);
       setMe(meRes.data);
-    } catch (err) {
+    } catch {
       // Ignore background errors
     }
   }, []);

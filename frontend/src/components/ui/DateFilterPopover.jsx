@@ -22,11 +22,11 @@ function toISODateEnd(d) {
   return dt.toISOString();
 }
 
-function toISODate(d) {
-  const dt = new Date(d);
-  dt.setHours(0, 0, 0, 0);
-  return dt.toISOString();
-}
+// function toISODate removed (unused)
+
+
+
+
 
 function rangeForPreset(key) {
   const now = new Date();

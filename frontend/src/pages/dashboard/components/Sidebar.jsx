@@ -4,7 +4,7 @@ import {
   MapPin, X, MessageSquare, Sun, Moon, Wallet
 } from 'lucide-react';
 
-const Sidebar = ({ user, activeTab, wishlistCount, onLogout, sidebarOpen, setSidebarOpen, navigate }) => {
+const Sidebar = ({ user: _user, activeTab, wishlistCount, onLogout, sidebarOpen, setSidebarOpen, navigate }) => {
   const [isDark, setIsDark] = React.useState(() => localStorage.getItem('themeMode') !== 'light');
 
   React.useEffect(() => {

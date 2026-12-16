@@ -48,14 +48,14 @@ const ShippingSettingsPage = () => {
   const [enableShipping, setEnableShipping] = useState(initialState.enableShipping);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState(initialState.freeShippingThreshold);
   const [defaultShippingCharge, setDefaultShippingCharge] = useState(initialState.defaultShippingCharge);
-  const [shippingRuleStatus, setShippingRuleStatus] = useState(initialState.shippingRuleStatus);
+  const [_shippingRuleStatus, setShippingRuleStatus] = useState(initialState.shippingRuleStatus);
 
   // COD Settings State
   const [codEnabled, setCodEnabled] = useState(initialState.codEnabled);
   const [codCharge, setCodCharge] = useState(initialState.codCharge);
   const [minimumCodAmount, setMinimumCodAmount] = useState(initialState.minimumCodAmount);
   const [maximumCodAmount, setMaximumCodAmount] = useState(initialState.maximumCodAmount);
-  const [codStatus, setCodStatus] = useState(initialState.codStatus);
+  const [_codStatus, setCodStatus] = useState(initialState.codStatus);
 
   // Delivery Settings State
   const [standardDeliveryDays, setStandardDeliveryDays] = useState(initialState.standardDeliveryDays);
@@ -126,8 +126,7 @@ const ShippingSettingsPage = () => {
         setCampaigns(config.campaigns);
       }
 
-    } catch (error) {
-      // Silently ignore — cached settings stay visible during cold-start.
+    } catch {
     } finally {
       setLoaded(true);
     }

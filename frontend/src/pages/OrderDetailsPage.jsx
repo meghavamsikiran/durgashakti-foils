@@ -69,7 +69,7 @@ const OrderDetailsPage = () => {
       try {
         const res = await apiClient.cachedGet('/settings/public');
         if (res.data) setPublicSettings(res.data);
-      } catch (err) {}
+      } catch {}
     };
     fetchPublicSettings();
   }, []);
@@ -179,8 +179,7 @@ const OrderDetailsPage = () => {
       // Reload order
       const res = await apiClient.get(`/orders/${id}`);
       setOrder(res.data);
-    } catch (err) {
-      // Handled by interceptor
+    } catch {
     } finally {
       setSubmittingSelfShip(false);
     }
@@ -228,7 +227,7 @@ const OrderDetailsPage = () => {
       }
 
       setOrder(orderData);
-    } catch (err) {
+    } catch {
       if (!silent && !foundOrder) {
         toast.error('Failed to load order details');
         navigate('/dashboard');
@@ -327,7 +326,7 @@ const OrderDetailsPage = () => {
         setRetryingPayment(false);
       });
       rzp.open();
-    } catch (err) {
+    } catch {
       toast.error('Something went wrong. Please try again.');
       setRetryingPayment(false);
     }
@@ -526,8 +525,7 @@ const OrderDetailsPage = () => {
       // Reload order
       const res = await apiClient.get(`/orders/${id}`);
       setOrder(res.data);
-    } catch (err) {
-      // Handled by interceptor
+    } catch {
     } finally {
       setSubmittingReturn(false);
     }
@@ -548,7 +546,7 @@ const OrderDetailsPage = () => {
     try {
       await addToCart(item.product_id, 1);
       navigate('/cart');
-    } catch (err) {
+    } catch {
       toast.error('Failed to add item to cart', { duration: 2500 });
     }
   };
@@ -558,7 +556,7 @@ const OrderDetailsPage = () => {
     return ['delivered', 'return_requested', 'return_approved', 'return_rejected', 'refunded'].includes(status);
   };
 
-  const generateInvoiceHtml = (orderData) => {
+  const _generateInvoiceHtml = (orderData) => {
     const itemsHtml = orderData.items.map(item => `
       <tr class="item">
         <td>${item.product_name}</td>
@@ -712,7 +710,7 @@ const OrderDetailsPage = () => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       finishProgress(progressId, { message: 'Invoice ready!' });
-    } catch (err) {
+    } catch {
       finishProgress(progressId, { message: 'Failed to download invoice', isError: true });
     }
   };
@@ -1422,7 +1420,7 @@ const OrderDetailsPage = () => {
           
           // Identify specific item return statuses
           const returnedItems = order.items?.filter(item => item.return_status && String(item.return_status).toLowerCase() !== 'none' && String(item.return_status).toLowerCase() !== 'null') || [];
-          const hasRequested = returnedItems.some(i => i.return_status === 'RETURN_REQUESTED');
+          const _hasRequested = returnedItems.some(i => i.return_status === 'RETURN_REQUESTED');
           const hasApproved = returnedItems.some(i => ['RETURN_APPROVED', 'SELF_SHIPPED', 'RETURN_RECEIVED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(i.return_status));
           const hasSelfShipped = returnedItems.some(i => ['SELF_SHIPPED', 'RETURN_RECEIVED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(i.return_status));
           const hasReceived = returnedItems.some(i => ['RETURN_RECEIVED', 'REFUND_INITIATED', 'REFUND_COMPLETED'].includes(i.return_status));

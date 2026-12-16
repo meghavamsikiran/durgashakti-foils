@@ -11,7 +11,6 @@ import settingsService from '../services/settings.service';
 import couponService from '../services/coupon.service';
 import { calculateCheckoutPricing, normalizeShippingSettings } from '../utils/checkoutPricing';
 import { getProductPricing } from '../utils/productPricing';
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const PENDING_RAZORPAY_ORDER_KEY = 'pending_razorpay_order';
 
 const loadRazorpayScript = () => {
@@ -65,25 +64,13 @@ const getCustomerCouponError = (message) => {
 export const useCheckout = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { cart, clearCart, clearLocalCart, cartReady } = useCart();
+  const { cart, clearCart, cartReady } = useCart();
   
   // Prevent duplicate order submissions
   const orderInProgress = useRef(false);
 
   const [products, setProducts] = useState({});
   const [loading, setLoading] = useState(false);
-  const [userCountry, setUserCountry] = useState('IN');
-
-  useEffect(() => {
-    fetch('https://ipapi.co/json/')
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.country_code) {
-          setUserCountry(data.country_code);
-        }
-      })
-      .catch(() => {});
-  }, []);
   const [checkoutStep, setCheckoutStep] = useState('shipping');
   const [paymentMethod, setPaymentMethod] = useState(() => localStorage.getItem('preferredPaymentMethod') || 'online');
   const [codEnabled, setCodEnabled] = useState(true);
@@ -172,7 +159,7 @@ export const useCheckout = () => {
         }
         return finalId;
       });
-    } catch (err) {
+    } catch {
       // Silent — addresses are optional at this point
     } finally {
       setAddressesLoading(false);
@@ -187,7 +174,7 @@ export const useCheckout = () => {
         productMap[p.id] = p;
       });
       setProducts(productMap);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load product information');
     }
   }, []);
@@ -206,7 +193,7 @@ export const useCheckout = () => {
         const codState = data.payment_settings?.cod_enabled !== false;
         setCodEnabled(codState);
       }
-    } catch (err) {
+    } catch {
       // Safe fallback
     }
   }, []);
@@ -453,7 +440,7 @@ export const useCheckout = () => {
         setAppliedCoupons([]);
         toast.error('Remaining coupons became invalid and were removed.');
       }
-    } catch (error) {
+    } catch {
       setAppliedCoupons([]);
       toast.error('Failed to validate remaining coupons.');
     } finally {
@@ -600,7 +587,7 @@ export const useCheckout = () => {
                 toast.error('Payment verification failed.');
                 navigate(`/order/${orderId}`);
               }
-            } catch (err) {
+            } catch {
               // Payment was successful on Razorpay's side but verify call failed
               // (e.g. server cold start, network timeout). The webhook will confirm it.
               toast.info('Payment received! Confirming your order — this may take a moment.');
@@ -678,7 +665,7 @@ export const useCheckout = () => {
                 toast.error('Payment verification failed.');
                 navigate(`/order/${orderId}`);
               }
-            } catch (err) {
+            } catch {
               toast.info('Payment received! Confirming your order — this may take a moment.');
               clearCart().catch(() => {});
               navigate(`/order/${orderId}`);

@@ -85,14 +85,13 @@ const InventoryPage = () => {
       adminService.getDashboardMetrics().then((mRes) => {
         setMetrics(mRes.data?.metrics || null);
       }).catch(() => {});
-    } catch (err) {
-      // Silently ignore — cached rows stay visible during cold-start.
+    } catch {
     } finally {
       setLoading(false);
     }
   }, [requestFilters]);
 
-  const loadSilent = useCallback(async (pageNum = 1) => {
+  const _loadSilent = useCallback(async (pageNum = 1) => {
     try {
       const params = { ...requestFilters(), page: pageNum, limit: ITEMS_PER_PAGE };
       const response = await apiClient.get(ADMIN_PRODUCTS_CACHE_PATH, { params, silent: true });
@@ -121,7 +120,7 @@ const InventoryPage = () => {
     try {
       const response = await adminService.getCategories();
       setCategories(response.data || []);
-    } catch (err) {
+    } catch {
       try {
         const fallback = await adminService.getPublicCategories();
         setCategories(fallback.data || []);

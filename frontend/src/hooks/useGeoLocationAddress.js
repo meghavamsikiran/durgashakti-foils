@@ -171,7 +171,7 @@ export const useGeoLocationAddress = () => {
       if (gpsResult && !gpsResult.error && gpsResult.coords) {
         gpsPosition = gpsResult;
         gpsAccuracy = gpsResult.coords.accuracy || Infinity;
-        console.log(`GPS: ${gpsResult.coords.latitude}, ${gpsResult.coords.longitude} (accuracy: ${gpsAccuracy}m)`);
+        console.warn(`GPS: ${gpsResult.coords.latitude}, ${gpsResult.coords.longitude} (accuracy: ${gpsAccuracy}m)`);
       } else if (gpsResult?.error) {
         console.warn("GPS failed:", gpsResult.error.message || gpsResult.error);
         if (gpsResult.error.code === 1) gpsPermissionDenied = true;
@@ -183,7 +183,7 @@ export const useGeoLocationAddress = () => {
 
       // Case 1: GPS succeeded with GOOD accuracy (< 5km) — trust it
       if (gpsPosition && gpsAccuracy < GPS_ACCURACY_THRESHOLD) {
-        console.log(`GPS accuracy ${gpsAccuracy}m < ${GPS_ACCURACY_THRESHOLD}m threshold — using GPS`);
+        console.warn(`GPS accuracy ${gpsAccuracy}m < ${GPS_ACCURACY_THRESHOLD}m threshold — using GPS`);
         const result = await reverseGeocode(gpsPosition.coords.latitude, gpsPosition.coords.longitude);
         if (result) {
           const name = result.address_line2 || result.city || result.state || 'Current Location';
@@ -194,7 +194,7 @@ export const useGeoLocationAddress = () => {
 
       // Case 2: GPS succeeded but accuracy is POOR — compare with IP result
       if (gpsPosition && gpsAccuracy >= GPS_ACCURACY_THRESHOLD) {
-        console.log(`GPS accuracy ${gpsAccuracy}m >= ${GPS_ACCURACY_THRESHOLD}m threshold — comparing with IP`);
+        console.warn(`GPS accuracy ${gpsAccuracy}m >= ${GPS_ACCURACY_THRESHOLD}m threshold — comparing with IP`);
 
         // If IP result available, reverse-geocode IP coordinates for detail
         if (ipResult && ipResult.latitude && ipResult.longitude) {
@@ -244,7 +244,7 @@ export const useGeoLocationAddress = () => {
 
       // Case 3: GPS failed entirely — use IP result
       if (!gpsPosition && ipResult) {
-        console.log("GPS unavailable, using IP-based location");
+        console.warn("GPS unavailable, using IP-based location");
 
         if (ipResult.latitude && ipResult.longitude) {
           const detailed = await reverseGeocode(ipResult.latitude, ipResult.longitude);

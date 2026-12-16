@@ -1,14 +1,14 @@
 import React, { useRef, useEffect } from 'react';
 import * as THREE from 'three';
 
-export default function FoilRollCanvasReact({ activeVariant }) {
+export default function FoilRollCanvasReact({ activeVariant: _activeVariant }) {
   const canvasRef = useRef(null);
   const overlayRef = useRef(null);
-  const [hasInteracted, setHasInteracted] = React.useState(false);
-  const [isHovered, setIsHovered] = React.useState(false);
+  const [_hasInteracted, setHasInteracted] = React.useState(false);
+  const [_isHovered, setIsHovered] = React.useState(false);
   const [isDraggingState, setIsDraggingState] = React.useState(false);
-  const [is360ModeState, setIs360ModeState] = React.useState(false);
-  const [show360Tutorial, setShow360Tutorial] = React.useState(false);
+  const [_is360ModeState, setIs360ModeState] = React.useState(false);
+  const [_show360Tutorial, setShow360Tutorial] = React.useState(false);
   const tutorial360TimerRef = React.useRef(null);
 
   useEffect(() => {
@@ -688,7 +688,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
     }
 
     // DETERMINISTIC SPARSE IRREGULAR CREASE FIELD SYSTEM (NO REPEATING PARALLEL SINE WAVES!)
-    const updateSheetGeometry = (pullLength, time = 0) => {
+    const updateSheetGeometry = (pullLength, _time = 0) => {
       const pos = sheetGeo.attributes.position;
       const homeLengthFactor = is360Mode ? 1.0 : 0.78; // Slightly shorter unrolled area on Home page only!
       const unrolledTotal = ((baseSheetLength - v_detach) * homeLengthFactor) + pullLength;
@@ -831,7 +831,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
     let dragStartClientX = 0;
     let velocityY = 0;
     let velocityX = 0;
-    const isAutoSpinning = false;
+    const _isAutoSpinning = false;
     let targetPresetY = null;
     let targetPresetX = null;
     let isPresetActive = false;
@@ -920,7 +920,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
         dragStartClientX = clientX;
         set3DCursor('grabbing');
         if (e.pointerId !== undefined && canvasRef.current.setPointerCapture) {
-          try { canvasRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+          try { canvasRef.current.setPointerCapture(e.pointerId); } catch {}
         }
         return;
       }
@@ -951,7 +951,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
         dragStartClientX = clientX;
         set3DCursor('grabbing');
         if (e.pointerId !== undefined && canvasRef.current.setPointerCapture) {
-          try { canvasRef.current.setPointerCapture(e.pointerId); } catch (err) {}
+          try { canvasRef.current.setPointerCapture(e.pointerId); } catch {}
         }
       }
     };
@@ -1015,7 +1015,7 @@ export default function FoilRollCanvasReact({ activeVariant }) {
 
     const handlePointerUp = (e) => {
       if (e && e.pointerId !== undefined && canvasRef.current && canvasRef.current.releasePointerCapture) {
-        try { canvasRef.current.releasePointerCapture(e.pointerId); } catch (err) {}
+        try { canvasRef.current.releasePointerCapture(e.pointerId); } catch {}
       }
       if (isDragging) {
         isDragging = false;

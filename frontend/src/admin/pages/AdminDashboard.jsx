@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
 import { 
@@ -9,7 +8,6 @@ import {
 import DateFilterPopover from '../../components/ui/DateFilterPopover';
 
 const AdminDashboard = () => {
-  const navigate = useNavigate();
   const [metrics, setMetrics] = useState(() => {
     const cached = adminService.getCached('/admin/analytics/summary');
     return cached?.data?.metrics || {};
@@ -44,7 +42,7 @@ const AdminDashboard = () => {
     try {
       const response = await apiClient.get('/admin/analytics/summary', { params: { timeframe: activePreset }, silent: true });
       setMetrics(response.data?.metrics || {});
-    } catch (err) {
+    } catch {
       // Ignore background fetch errors
     }
   }, [activePreset]);

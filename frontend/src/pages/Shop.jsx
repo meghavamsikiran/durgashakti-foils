@@ -225,7 +225,7 @@ const Shop = () => {
     }
   };
 
-  const isAdminPath = typeof window !== 'undefined' && (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/superadmin'));
+  const _isAdminPath = typeof window !== 'undefined' && (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/superadmin'));
 
   return (
     <div className="min-h-screen bg-[#0C1310] font-sans text-white" data-testid="shop-page">

@@ -32,7 +32,7 @@ const ProgressToastItem = ({ item, onDismiss }) => {
     }
   }, [item.status, item.id, onDismiss]);
 
-  const isDownload = item.type === 'download' || item.type === 'export';
+  const _isDownload = item.type === 'download' || item.type === 'export';
   const isUpload = item.type === 'upload' || item.type === 'import';
   const isDone = item.status === 'done';
   const isError = item.status === 'error';

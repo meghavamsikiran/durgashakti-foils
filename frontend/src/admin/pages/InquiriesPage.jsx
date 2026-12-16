@@ -194,7 +194,7 @@ const InquiriesPage = () => {
         const response = await apiClient.post('/contacts/upload', formData);
         setReplyUrls(prev => [...prev, response.data.url]);
         toast.success(`Uploaded ${file.name} successfully`);
-      } catch (err) {
+      } catch {
         toast.error(`Failed to upload ${file.name}`);
       } finally {
         setUploadingReplyFiles(false);
@@ -241,8 +241,7 @@ const InquiriesPage = () => {
       });
       setInquiries(response.data.items || []);
       setTotal(response.data.total || 0);
-    } catch (err) {
-      // Ignore background errors
+    } catch {
     }
   }, [statusFilter, dateFilter]);
 
@@ -315,7 +314,7 @@ const InquiriesPage = () => {
       });
       setAdminChatMessage('');
       loadActiveChatHistory(selectedSessionId, true);
-    } catch (err) {
+    } catch {
       toast.error("Failed to send live agent reply");
     } finally {
       setSendingChatMessage(false);
@@ -331,7 +330,7 @@ const InquiriesPage = () => {
         setSelectedSessionId(null);
         setChatMessages([]);
       }
-    } catch (err) {
+    } catch {
       toast.error("Failed to close chat session");
     }
   };
@@ -346,7 +345,7 @@ const InquiriesPage = () => {
       if (selectedInquiry?.id === id) {
         setSelectedInquiry({ ...selectedInquiry, status: newStatus });
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to update status');
     }
   };
@@ -392,7 +391,7 @@ const InquiriesPage = () => {
       setSelectedInquiry(updated);
       setReplyMessage('');
       setReplyUrls([]);
-    } catch (err) {
+    } catch {
       toast.error('Failed to send reply');
     } finally {
       setSubmittingReply(false);

@@ -3,7 +3,7 @@ import './landing/styles/landing-v2.css';
 import FoilRollCanvasReact from './landing/components/FoilRollCanvasReact';
 
 export default function LandingPageV2() {
-  const [activeVariant, setActiveVariant] = useState(1);
+  const [activeVariant, _setActiveVariant] = useState(1);
 
   return (
     <div className="landing-page-v2">

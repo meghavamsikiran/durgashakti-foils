@@ -49,7 +49,7 @@ try {
       }
     }
   }
-} catch (e) {
+} catch {
   // Ignore localStorage security/quota blocks
 }
 
@@ -78,7 +78,7 @@ const cachedGet = async (url, options = {}) => {
           apiCache.set(key, { data: serializedData, time: Date.now() });
           try {
             localStorage.setItem('ds_api_cache:' + key, JSON.stringify({ data: serializedData, time: Date.now() }));
-          } catch (e) {}
+          } catch {}
           return serializedData;
         })
         .catch(() => {})
@@ -104,7 +104,7 @@ const cachedGet = async (url, options = {}) => {
       apiCache.set(key, { data: serializedData, time: Date.now() });
       try {
         localStorage.setItem('ds_api_cache:' + key, JSON.stringify({ data: serializedData, time: Date.now() }));
-      } catch (e) {}
+      } catch {}
       return serializedData;
     })
     .catch(err => {
@@ -157,7 +157,7 @@ const invalidateCache = (urlPrefix) => {
       for (const key of keysToRemove) {
         localStorage.removeItem(key);
       }
-    } catch (e) {}
+    } catch {}
   }
 };
 
@@ -174,7 +174,7 @@ const clearAllCache = () => {
     for (const key of keysToRemove) {
       localStorage.removeItem(key);
     }
-  } catch (e) {}
+  } catch {}
 };
 
 apiClient.cachedGet = cachedGet;

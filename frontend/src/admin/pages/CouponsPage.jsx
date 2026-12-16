@@ -551,7 +551,7 @@ function rangeForPreset(key) {
   }
 }
 
-const sanitizePopupBanner = (popupBannerValue = {}, coupons = []) => {
+const sanitizePopupBanner = (popupBannerValue = {}, _coupons = []) => {
   return {
     ...(popupBannerValue || {}),
     promoted_coupons: (popupBannerValue?.promoted_coupons || []).filter(Boolean),
@@ -600,7 +600,7 @@ const CouponsPage = () => {
   const [promotingId, setPromotingId] = useState(null);
   const [scrollingBanner, setScrollingBanner] = useState({ text1: '', text2: '', timer_enabled: false, timer_target: '', use_favicon: true });
   const [popupBanner, setPopupBanner] = useState({ promoted_coupons: [] });
-  const [togglingPopupId, setTogglingPopupId] = useState(null);
+  const [_togglingPopupId, setTogglingPopupId] = useState(null);
   
   // Custom Banner Themes State
   const [activeTab, setActiveTab] = useState('coupons'); // 'coupons' | 'banners'
@@ -708,7 +708,7 @@ const CouponsPage = () => {
       }
       setLoyalCustomers(loyalCustomerData?.items || []);
       setCouponAnalytics(analyticsData);
-    } catch (error) {
+    } catch {
       toast.error('Failed to load coupon data');
     } finally {
       setLoading(false);
@@ -759,7 +759,7 @@ const CouponsPage = () => {
     try {
       await couponService.updateSettings(settings);
       toast.success('Global settings updated successfully');
-    } catch (error) {
+    } catch {
       toast.error('Failed to save settings');
     } finally {
       setSavingSettings(false);
@@ -871,7 +871,7 @@ const CouponsPage = () => {
       await couponService.updateCoupon(coupon.id, updatedPayload);
       toast.success(`Coupon ${nextActiveState ? 'activated' : 'deactivated'} successfully`);
       await fetchCouponsAndSettings();
-    } catch (error) {
+    } catch {
       // Revert state
       setCoupons(prev => prev.map(c => c.id === coupon.id ? { ...c, is_active: coupon.is_active, expiry_date: coupon.expiry_date } : c));
       toast.error('Failed to toggle status');
@@ -1002,7 +1002,7 @@ const CouponsPage = () => {
     return { activeTheme, codes };
   };
 
-  const handleTogglePopupBannerPromotion = async (coupon) => {
+  const _handleTogglePopupBannerPromotion = async (coupon) => {
     if (!isBannerSelectableCoupon(coupon)) {
       toast.error('Only active, unexpired coupons can be used in pop-up banners');
       return;
@@ -1104,7 +1104,7 @@ const CouponsPage = () => {
       setCoupons(prev => prev.filter(c => c.id !== couponId));
       toast.success('Coupon deleted successfully');
       await fetchCouponsAndSettings();
-    } catch (error) {
+    } catch {
       toast.error('Failed to delete coupon');
     }
   };
@@ -1349,7 +1349,7 @@ const CouponsPage = () => {
       setCustomBanners(updatedBannersList);
       setPopupBanner(updatedPopupSetting);
       toast.success("Theme deleted successfully");
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete theme");
     }
   };
@@ -1384,7 +1384,7 @@ const CouponsPage = () => {
         key: 'popup_banner',
         value: updatedPopupSetting
       });
-    } catch (error) {
+    } catch {
       // Revert state
       setCustomBanners(originalBannersList);
       setPopupBanner(originalPopupSetting);
@@ -1420,7 +1420,7 @@ const CouponsPage = () => {
     return matchesSearch && matchesStatus && matchesDate;
   });
   const bannerSelectableCoupons = coupons.filter(isBannerSelectableCoupon);
-  const bannerSelectableCouponCodes = new Set(bannerSelectableCoupons.map(c => c.code));
+  const _bannerSelectableCouponCodes = new Set(bannerSelectableCoupons.map(c => c.code));
 
   const PAGE_SIZE = 10;
   const totalFilteredPages = Math.ceil(filteredCoupons.length / PAGE_SIZE);

@@ -35,7 +35,7 @@ const RouteTransitionLoader = () => {
   const [duration, setDuration] = useState(600);
 
   // Enable loaders globally on all layouts and sizes
-  const isMobile = false;
+  const _isMobile = false;
 
   useEffect(() => {
     // Mobile resize checks removed to keep loading layout uniform

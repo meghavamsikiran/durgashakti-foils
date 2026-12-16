@@ -35,7 +35,7 @@ const OrderSummary = ({
       try {
         const res = await apiClient.get('/user/wallet');
         if (res.data) setWalletBalance(res.data.balance || 0);
-      } catch (err) {}
+      } catch {}
     };
     fetchWallet();
   }, []);
@@ -47,7 +47,7 @@ const OrderSummary = ({
     sgst, 
     grandTotal, 
     discountAmount, 
-    freeShippingApplied 
+    _freeShippingApplied
   } = calculateCheckoutPricing(total, shippingSettings, paymentMethod, appliedCoupons, shippingAddress);
 
   if (loading || !products || Object.keys(products).length === 0 || !cart.items || cart.items.length === 0) {

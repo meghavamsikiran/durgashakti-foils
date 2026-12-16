@@ -34,7 +34,7 @@ const metrics = [
   { icon: Recycle, num: 'Eco', unit: 'Friendly', sub: 'Recyclable', color: 'text-brand-green' }
 ];
 
-const features = [
+const _features = [
   { icon: Leaf, title: '100% Pure', sub: 'Virgin Aluminium', color: 'text-brand-green' },
   { icon: Flame, title: 'Heat Lock', sub: 'Technology', color: 'text-brand-amber' },
   { icon: ShieldCheck, title: 'Safe for Food', sub: 'Always', color: 'text-brand-green' }
@@ -135,7 +135,7 @@ const staggerContainer = {
 const Home = () => {
   const navigate = useNavigate();
   const heroRef = useRef(null);
-  const [activeVariant, setActiveVariant] = useState(1);
+  const [activeVariant, _setActiveVariant] = useState(1);
   const [isFoilPulled, setIsFoilPulled] = useState(false);
   const [is360Active, setIs360Active] = useState(false);
   const [activePresetAngle, setActivePresetAngle] = useState(null);
@@ -168,7 +168,7 @@ const Home = () => {
     offset: ["start start", "end start"]
   });
 
-  const heroY = useTransform(scrollYProgress, [0, 1], ["0%", "40%"]);
+  const _heroY = useTransform(scrollYProgress, [0, 1], ["0%", "40%"]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   const [gmapStats, setGmapStats] = useState({
@@ -221,7 +221,7 @@ const Home = () => {
       try {
         const p = vid.play();
         if (p && p.catch) p.catch(() => {}); // silently ignore
-      } catch (e) {} // silently ignore
+      } catch {} // silently ignore
     };
 
     // Try on various readiness events

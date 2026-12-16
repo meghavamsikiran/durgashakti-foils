@@ -14,8 +14,8 @@ const ProductCard = ({ product }) => {
   const navigate = useNavigate();
   const { cart, addToCart, updateCartItem, removeFromCart } = useCart();
   const { user, refreshUser } = useAuth();
-  const [loading, setLoading] = React.useState(false);
-  const [wishlisting, setWishlisting] = React.useState(false);
+  const [_loading, _setLoading] = React.useState(false);
+  const [_wishlisting, _setWishlisting] = React.useState(false);
   
   // Custom states
   const [showRemoveModal, setShowRemoveModal] = React.useState(false);
@@ -78,7 +78,7 @@ const ProductCard = ({ product }) => {
     try {
       await api.toggleWishlist(product.id);
       refreshUser().catch(() => {});
-    } catch (error) {
+    } catch {
       setOptimisticWishlist(previousState); // Rollback on failure
       toast.error('Failed to update wishlist', {
         id: `wishlist-toast-${product.id}`
@@ -120,7 +120,7 @@ const ProductCard = ({ product }) => {
     
     try {
       await updateCartItem(product.id, nextQty);
-    } catch (error) {
+    } catch {
       setQty(qty); // Rollback
       toast.error('Failed to update cart');
     }
@@ -139,7 +139,7 @@ const ProductCard = ({ product }) => {
     
     try {
       await updateCartItem(product.id, nextQty);
-    } catch (error) {
+    } catch {
       setQty(qty); // Rollback
       toast.error('Failed to update cart');
     }
@@ -153,7 +153,7 @@ const ProductCard = ({ product }) => {
     try {
       await removeFromCart(product.id);
       toast.success('Removed from cart');
-    } catch (error) {
+    } catch {
       setQty(qty); // Rollback
       toast.error('Failed to remove item');
     }

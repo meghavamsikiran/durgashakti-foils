@@ -59,7 +59,7 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
   const navigate = useNavigate();
   const [ordersPage, setOrdersPage] = useState(1);
   const [copiedOrderId, setCopiedOrderId] = useState(null);
-  const [waNumber, setWaNumber] = useState('9901452954');
+  const [_waNumber, setWaNumber] = useState('9901452954');
 
   React.useEffect(() => {
     const fetchWaNumber = async () => {
@@ -292,7 +292,7 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
     return matchesSearch && matchesStatusFilter && matchesTimeframe && matchesCourier && matchesQuickFilter;
   });
 
-  const canReviewOrder = (order) => {
+  const _canReviewOrder = (order) => {
     const status = (order.order_status || '').toLowerCase();
     return ['delivered', 'return_requested', 'return_approved', 'return_rejected', 'refunded'].includes(status);
   };

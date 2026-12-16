@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import TrishoolSVG from './TrishoolSVG';
 
-const TrishoolLoader = ({ isProcessing = false }) => {
+const TrishoolLoader = ({ isProcessing: _isProcessing = false }) => {
   const duration = 3.5; // Slowed down from 2.2
   const [isMobile, setIsMobile] = useState(false);
 

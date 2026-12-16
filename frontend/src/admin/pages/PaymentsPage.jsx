@@ -104,8 +104,7 @@ const PaymentsPage = () => {
       adminService.getDashboardMetrics().then((mRes) => {
         setMetrics(mRes.data?.metrics || null);
       }).catch(() => {});
-    } catch (err) {
-      // Silently ignore — cached rows stay visible during cold-start.
+    } catch {
     } finally {
       setLoading(false);
     }
@@ -121,8 +120,7 @@ const PaymentsPage = () => {
       const response = await apiClient.get('/admin/payments', { params, silent: true });
       setRows(response.data?.items || []);
       setTotal(response.data?.total || 0);
-    } catch (err) {
-      // Ignore background errors
+    } catch {
     }
   }, [search, dateFilter]);
 
@@ -189,7 +187,7 @@ const PaymentsPage = () => {
     }
     return true;
   });
-  const paginatedPayments = filtered;
+  const _paginatedPayments = filtered;
 
   const stats = {
     total: metrics?.total_revenue || 0,

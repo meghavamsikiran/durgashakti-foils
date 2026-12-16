@@ -35,13 +35,13 @@ const Cart = () => {
 
   const [products, setProducts] = useState(initialProducts);
   const [loadingProducts, setLoadingProducts] = useState(Object.keys(initialProducts).length === 0);
-  const [shippingSettings, setShippingSettings] = useState(initialShipping);
+  const [_shippingSettings, setShippingSettings] = useState(initialShipping);
   const [removingProductId, setRemovingProductId] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 4;
-  const [paymentMethod, setPaymentMethod] = useState(() => localStorage.getItem('preferredPaymentMethod') || 'online');
+  const [_paymentMethod, setPaymentMethod] = useState(() => localStorage.getItem('preferredPaymentMethod') || 'online');
 
-  const handlePaymentMethodChange = (method) => {
+  const _handlePaymentMethodChange = (method) => {
     setPaymentMethod(method);
     localStorage.setItem('preferredPaymentMethod', method);
   };
@@ -196,7 +196,7 @@ const Cart = () => {
                   try {
                     await clearCart();
                     toast.success("Cart cleared");
-                  } catch (e) {
+                  } catch {
                     toast.error("Failed to clear cart");
                   }
                 }

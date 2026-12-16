@@ -15,7 +15,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose, onReturnOrder }) => {
   const [image, setImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [submittingReturn, setSubmittingReturn] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(null);
+  const [_timeLeft, setTimeLeft] = useState(null);
 
   useEffect(() => {
     if (!order || !isOpen) return;
@@ -68,7 +68,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose, onReturnOrder }) => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [order, isOpen]);
+  }, [order, isOpen, onClose]);
 
   if (!isOpen || !order) return null;
 
@@ -113,8 +113,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose, onReturnOrder }) => {
       if (success) {
         handleClose();
       }
-    } catch (err) {
-      // Handled by API interceptor toast
+    } catch {
     } finally {
       setSubmittingReturn(false);
     }
@@ -129,7 +128,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose, onReturnOrder }) => {
     return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  const generateInvoiceHtml = (orderData) => {
+  const _generateInvoiceHtml = (orderData) => {
     const itemsHtml = orderData.items.map(item => `
       <tr class="item">
         <td>${item.product_name}</td>
@@ -283,7 +282,7 @@ const OrderDetailsModal = ({ order, isOpen, onClose, onReturnOrder }) => {
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       finishProgress(progressId, { message: 'Invoice ready!' });
-    } catch (err) {
+    } catch {
       finishProgress(progressId, { message: 'Failed to download invoice', isError: true });
     }
   };

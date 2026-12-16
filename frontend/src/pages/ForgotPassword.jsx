@@ -35,7 +35,7 @@ const ForgotPassword = () => {
         if (urlEmail && savedUser.email && savedUser.email.toLowerCase() !== urlEmail.toLowerCase()) {
           toast.error(`Warning: You are logged in as ${savedUser.email}, but this password reset link is for ${urlEmail}. Please sign out first.`, { duration: 10000 });
         }
-      } catch (e) {
+      } catch {
         // ignore
       }
     }

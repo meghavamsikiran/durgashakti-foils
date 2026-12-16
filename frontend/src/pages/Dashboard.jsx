@@ -60,7 +60,7 @@ const Dashboard = () => {
         logoutRef.current();
         toast.success("Account deleted successfully");
         navigateRef.current('/');
-      } catch (err) {
+      } catch {
         toast.error("Failed to delete account. Please try again.");
       }
     };

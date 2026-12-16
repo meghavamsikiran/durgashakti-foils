@@ -213,7 +213,7 @@ const WalletTab = () => {
     });
   };
 
-  const handleResetWallet = async () => {
+  const _handleResetWallet = async () => {
     if (!window.confirm('Are you sure you want to clear your test/mock wallet balance back to ₹0.00?')) return;
     try {
       setLoading(true);

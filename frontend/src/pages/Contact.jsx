@@ -185,7 +185,7 @@ const Contact = () => {
   };
 
   // Robust maps URL parser with high zoom (z=19) centering exact business
-  const getEmbedMapUrl = (mapInput, address, name) => {
+  const getEmbedMapUrl = (mapInput, _address, _name) => {
     // If no map input is given, or if they pasted a Google Maps short redirection URL (which frame block blocks)
     if (!mapInput || mapInput.includes('maps.app.goo.gl') || mapInput.includes('goo.gl/maps')) {
       const query = "DurgaShaktiFoils PVT.LTD, Maruthi Nagar, Mallampet, Hyderabad";
@@ -207,7 +207,7 @@ const Contact = () => {
     return `https://maps.google.com/maps?q=${encodeURIComponent(mapInput)}&t=&z=19&ie=UTF8&iwloc=&output=embed`;
   };
 
-  const inputClass = "h-11 rounded-xl border-slate-200 bg-slate-50/50 px-4 text-sm focus:border-primary focus:ring-0 transition-all placeholder:text-slate-300";
+  const _inputClass = "h-11 rounded-xl border-slate-200 bg-slate-50/50 px-4 text-sm focus:border-primary focus:ring-0 transition-all placeholder:text-slate-300";
 
   return (
     <div className="min-h-screen bg-[#0C1310] text-white animate-in fade-in duration-500 font-sans">

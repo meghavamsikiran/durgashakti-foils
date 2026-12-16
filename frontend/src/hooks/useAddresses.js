@@ -20,7 +20,7 @@ export const useAddresses = () => {
     try {
       const data = await addressService.getAddresses();
       setAddresses(data || []);
-    } catch (err) {
+    } catch {
       // Handled by interceptor
     } finally {
       setLoading(false);
