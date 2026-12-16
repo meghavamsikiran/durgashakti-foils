@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {"com.durgashakti.chat", "com.durgashakti.common"})
 @EntityScan("com.durgashakti.common.entity")
-@EnableJpaRepositories("com.durgashakti.chat.repository")
+@EnableJpaRepositories(basePackages = {"com.durgashakti.chat.repository", "com.durgashakti.order.repository"})
 @EnableScheduling
 public class AiChatServiceApplication {
     public static void main(String[] args) {
