@@ -2,16 +2,16 @@ FROM maven:3.8.8-eclipse-temurin-17 AS builder
 WORKDIR /app
 COPY pom.xml .
 COPY shared-core/ shared-core/
+COPY order-service/ order-service/
 COPY ai-chat-service/ ai-chat-service/
 COPY api-gateway/pom.xml api-gateway/pom.xml
 COPY auth-service/pom.xml auth-service/pom.xml
 COPY user-service/pom.xml user-service/pom.xml
 COPY catalog-service/pom.xml catalog-service/pom.xml
-COPY order-service/pom.xml order-service/pom.xml
 COPY admin-service/pom.xml admin-service/pom.xml
 COPY email-service/pom.xml email-service/pom.xml
 COPY monolith-service/pom.xml monolith-service/pom.xml
-RUN mvn clean package -DskipTests -pl shared-core,ai-chat-service
+RUN mvn clean package -DskipTests -pl shared-core,order-service,ai-chat-service
 
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
