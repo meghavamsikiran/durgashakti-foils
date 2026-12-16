@@ -33,6 +33,8 @@ dist
 # Environment files (comprehensive coverage)
 .env
 .env.*
+!.env.example
+!**/.env.example
 *.env
 backend/.env
 frontend/.env

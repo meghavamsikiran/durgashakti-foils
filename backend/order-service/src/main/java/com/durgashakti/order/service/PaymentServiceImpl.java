@@ -24,13 +24,13 @@ public class PaymentServiceImpl implements PaymentService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentServiceImpl.class);
 
-    @Value("${razorpay.key-id:fake_key_id}")
+    @Value("${razorpay.key-id}")
     private String keyId;
 
-    @Value("${razorpay.key-secret:fake_key_secret}")
+    @Value("${razorpay.key-secret}")
     private String keySecret;
 
-    @Value("${razorpay.webhook-secret:fake_webhook_secret}")
+    @Value("${razorpay.webhook-secret}")
     private String webhookSecret;
 
     @Override

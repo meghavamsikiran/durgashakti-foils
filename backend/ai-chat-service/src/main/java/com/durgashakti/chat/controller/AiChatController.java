@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
 public class AiChatController {
   private static final Logger log = LoggerFactory.getLogger(AiChatController.class);
 
-  @Value("${jwt.secret:local_dev_only_ds_foils_jwt_secret_change_me}")
+  @Value("${jwt.secret}")
   private String jwtSecret;
 
   private final GeminiFailoverService failoverService;

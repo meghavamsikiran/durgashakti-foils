@@ -1,0 +1,6 @@
+[allowlist]
+description = "Allow .env.example placeholder values"
+paths = [
+    '''\.env\.example$''',
+    '''\.github/workflows/ci\.yml$''',
+]

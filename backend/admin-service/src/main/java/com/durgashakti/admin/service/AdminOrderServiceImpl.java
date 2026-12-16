@@ -38,10 +38,10 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     private final EmailClient emailClient;
     private static final Logger log = LoggerFactory.getLogger(AdminOrderServiceImpl.class);
 
-    @Value("${razorpay.key-id:fake_key_id}")
+    @Value("${razorpay.key-id}")
     private String razorpayKeyId;
 
-    @Value("${razorpay.key-secret:fake_key_secret}")
+    @Value("${razorpay.key-secret}")
     private String razorpayKeySecret;
 
     private final com.durgashakti.common.service.InvoiceService invoiceService;

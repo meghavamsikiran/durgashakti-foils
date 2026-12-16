@@ -23,9 +23,15 @@ public class JwtUtil {
     private final long refreshTokenMs;
 
     public JwtUtil(
-            @Value("${jwt.secret:YOUR_STRONG_RANDOM_JWT_SECRET_MIN_48_CHARS}") String secret,
+            @Value("${jwt.secret}") String secret,
             @Value("${jwt.access-token-minutes:30}") long accessMinutes,
             @Value("${jwt.refresh-token-days:7}") long refreshDays) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET environment variable is not set. The application cannot start without a valid signing key.");
+        }
+        if (secret.contains("change_me") || secret.contains("fake_") || secret.contains("local_dev_only")) {
+            throw new IllegalStateException("JWT_SECRET contains an insecure placeholder value. Set a strong, unique secret via environment variables.");
+        }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
             throw new IllegalArgumentException("JWT Secret key must be at least 32 bytes (256 bits) long to comply with HS256 requirements. Current key is only " + keyBytes.length + " bytes.");
