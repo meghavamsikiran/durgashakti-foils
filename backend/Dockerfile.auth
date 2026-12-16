@@ -16,7 +16,7 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 RUN groupadd --system appgroup && useradd --system --gid appgroup --no-create-home appuser
-COPY --from=builder /app/auth-service/target/auth-service-1.0.0.jar app.jar
+COPY --from=builder /app/auth-service/target/auth-service-1.0.0-exec.jar app.jar
 COPY uploads/ uploads/
 RUN chown -R appuser:appgroup /app
 USER appuser
