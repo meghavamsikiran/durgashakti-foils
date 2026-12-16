@@ -5,6 +5,7 @@ import com.durgashakti.admin.repository.AdminOrderRepository;
 import com.razorpay.Payment;
 import com.razorpay.Refund;
 import com.razorpay.RazorpayClient;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -247,16 +248,7 @@ public class AdminRazorpayRefundService {
             refundRequest.put("notes", new JSONObject().put("order_number", orderNumber));
             refundRequest.put("speed", "normal");
 
-            Refund refund;
-            try {
-                JSONObject instantReq = new JSONObject(refundRequest.toString());
-                instantReq.put("speed", "optimum");
-                refund = client.payments.refund(razorpayPaymentId, instantReq);
-            } catch (Exception speedEx) {
-                log.warn("Optimum speed refund failed for payment {} order {}: {}. Falling back to normal speed.",
-                        razorpayPaymentId, orderNumber, speedEx.getMessage());
-                refund = client.payments.refund(razorpayPaymentId, refundRequest);
-            }
+            Refund refund = executeRazorpayRefund(client, razorpayPaymentId, refundRequest, orderNumber);
 
             String refundId = refund.get("id");
             String status = refund.get("status");
@@ -318,5 +310,25 @@ public class AdminRazorpayRefundService {
                     razorpayPaymentId, orderNumber, msg, e);
             return Map.of("success", false, "remark", "Razorpay Gateway Error: " + msg);
         }
+    }
+
+    @CircuitBreaker(name = "razorpayService", fallbackMethod = "refundFallback")
+    private Refund executeRazorpayRefund(RazorpayClient client, String paymentId,
+                                         JSONObject refundRequest, String orderNumber) throws Exception {
+        try {
+            JSONObject optimumReq = new JSONObject(refundRequest.toString());
+            optimumReq.put("speed", "optimum");
+            return client.payments.refund(paymentId, optimumReq);
+        } catch (Exception speedEx) {
+            log.warn("Optimum speed refund failed for payment {} order {}: {}. Falling back to normal speed.",
+                    paymentId, orderNumber, speedEx.getMessage());
+            return client.payments.refund(paymentId, refundRequest);
+        }
+    }
+
+    private Refund refundFallback(RazorpayClient client, String paymentId,
+                                   JSONObject refundRequest, String orderNumber, Throwable t) throws Exception {
+        log.error("Razorpay circuit breaker OPEN for payment {} order {}: {}", paymentId, orderNumber, t.getMessage());
+        throw new RuntimeException("Razorpay gateway unavailable (circuit breaker open): " + t.getMessage(), t);
     }
 }

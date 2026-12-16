@@ -22,11 +22,17 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
 
+# Run as non-root for security hardening
+RUN groupadd --system appgroup && useradd --system --gid appgroup --no-create-home appuser
+
 # Copy the combined executable jar from builder stage
 COPY --from=builder /app/monolith-service/target/monolith-service-1.0.0.jar app.jar
 
-# Copy static uploads folder
+# Copy static uploads folder and set ownership
 COPY uploads/ uploads/
+RUN chown -R appuser:appgroup /app
+
+USER appuser
 
 EXPOSE 8080
 ENV SPRING_PROFILES_ACTIVE=combined
