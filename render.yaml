@@ -1,8 +1,208 @@
+## DurgaShakti Foils — Microservices deployment on Render
+## The API Gateway is the only public-facing service.
+## All downstream services are also deployed as web services (Render free tier
+## does not support private services), but the frontend only talks to the gateway.
+
 services:
+
+  # ── API Gateway ─────────────────────────────────────────────────────────────
   - type: web
-    name: durgashakti-api
+    name: dsf-gateway
     env: docker
     dockerfilePath: backend/Dockerfile
     dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: api-gateway
     plan: free
-    healthCheckPath: /api/health
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: AUTH_SERVICE_URL
+        value: https://dsf-auth.onrender.com
+      - key: USER_SERVICE_URL
+        value: https://dsf-user.onrender.com
+      - key: CATALOG_SERVICE_URL
+        value: https://dsf-catalog.onrender.com
+      - key: ORDER_SERVICE_URL
+        value: https://dsf-order.onrender.com
+      - key: ADMIN_SERVICE_URL
+        value: https://dsf-admin.onrender.com
+      - key: EMAIL_SERVICE_URL
+        value: https://dsf-email.onrender.com
+      - key: CHAT_SERVICE_URL
+        value: https://dsf-chat.onrender.com
+
+  # ── Auth Service ─────────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-auth
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: auth-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+  # ── User Service ─────────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-user
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: user-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+  # ── Catalog Service ───────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-catalog
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: catalog-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+
+  # ── Order Service ─────────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-order
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: order-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+  # ── Admin Service ─────────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-admin
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: admin-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+
+  # ── Email Service ─────────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-email
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: email-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: JWT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+
+  # ── AI Chat Service ───────────────────────────────────────────────────────────
+  - type: web
+    name: dsf-chat
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    dockerBuildArgs:
+      SERVICE_NAME: ai-chat-service
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

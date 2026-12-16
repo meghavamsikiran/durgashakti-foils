@@ -1,8 +1,14 @@
-# Stage 1: Build the Maven project
+# Parameterized Dockerfile — builds any single microservice.
+# Pass --build-arg SERVICE_NAME=<module> to select the service.
+# Example: docker build --build-arg SERVICE_NAME=auth-service -t auth .
+ARG SERVICE_NAME=monolith-service
+
+# ── Stage 1: Build ──────────────────────────────────────────────────────────
 FROM maven:3.8.8-eclipse-temurin-17 AS builder
+ARG SERVICE_NAME
 WORKDIR /app
 
-# Copy the parent pom and all modules
+# Copy parent pom and all modules (shared-core required by all services)
 COPY pom.xml .
 COPY shared-core/ shared-core/
 COPY api-gateway/ api-gateway/
@@ -15,26 +21,21 @@ COPY email-service/ email-service/
 COPY monolith-service/ monolith-service/
 COPY ai-chat-service/ ai-chat-service/
 
-# Package the application
 RUN mvn clean package -DskipTests
 
-# Stage 2: Runtime image
+# ── Stage 2: Runtime ─────────────────────────────────────────────────────────
 FROM eclipse-temurin:17-jre-jammy
+ARG SERVICE_NAME
 WORKDIR /app
 
-# Run as non-root for security hardening
 RUN groupadd --system appgroup && useradd --system --gid appgroup --no-create-home appuser
 
-# Copy the combined executable jar from builder stage
-COPY --from=builder /app/monolith-service/target/monolith-service-1.0.0.jar app.jar
-
-# Copy static uploads folder and set ownership
+COPY --from=builder /app/${SERVICE_NAME}/target/${SERVICE_NAME}-1.0.0.jar app.jar
 COPY uploads/ uploads/
 RUN chown -R appuser:appgroup /app
 
 USER appuser
 
 EXPOSE 8080
-ENV SPRING_PROFILES_ACTIVE=combined
 
 ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx256m", "-Xms128m", "-Xss512k", "-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=192m", "-jar", "app.jar"]

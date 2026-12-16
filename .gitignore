@@ -102,3 +102,4 @@ target/
 # Playwright test output
 frontend/test-results/
 frontend/playwright-report/
+mobile-*.png
