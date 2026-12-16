@@ -64,12 +64,6 @@
             <version>2.5.0</version>
         </dependency>
 
-        <!-- Rate limiting -->
-        <dependency>
-            <groupId>com.bucket4j</groupId>
-            <artifactId>bucket4j-core</artifactId>
-        </dependency>
-
         <!-- Observability -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
