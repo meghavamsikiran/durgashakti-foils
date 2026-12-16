@@ -121,6 +121,7 @@ function AppRoutes() {
         {!isAdminPath && !isLandingPath && <Navbar />}
         {!isAdminPath && <PopupBanner />}
 
+        <ErrorBoundary inline>
         <Suspense fallback={<SuspenseTrigger />}>
           <Routes>
             {/* Public Routes */}
@@ -253,6 +254,7 @@ function AppRoutes() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
         {!isAdminPath && !isLandingPath && !(isProtectedRoute && authLoading) && <Footer />}
         {!isAdminPath && !isLandingPath && <AiAssistant />}
         <Toaster position="top-center" closeButton visibleToasts={1} />
