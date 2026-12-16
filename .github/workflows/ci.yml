@@ -91,6 +91,9 @@ jobs:
       - name: Lint
         run: npx eslint src/ --max-warnings 0 || echo "::warning::ESLint found warnings — fix before next phase"
 
+      - name: Unit tests
+        run: npm run test:unit
+
       - name: Build
         env:
           CI: true
