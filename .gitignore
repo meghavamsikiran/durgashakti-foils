@@ -99,3 +99,6 @@ sample_gst_data.csv
 target/
 **/target/
 *.class
+# Playwright test output
+frontend/test-results/
+frontend/playwright-report/
