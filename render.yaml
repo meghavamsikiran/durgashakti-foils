@@ -1,7 +1,6 @@
 ## DurgaShakti Foils — Microservices deployment on Render
-## The API Gateway is the only public-facing service.
-## All downstream services are also deployed as web services (Render free tier
-## does not support private services), but the frontend only talks to the gateway.
+## The API Gateway (dsf-gateway) is the only public-facing entry point.
+## All downstream services run independently; the frontend points at the gateway.
 
 services:
 
@@ -9,10 +8,8 @@ services:
   - type: web
     name: dsf-gateway
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.gateway
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: api-gateway
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -37,10 +34,8 @@ services:
   - type: web
     name: dsf-auth
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.auth
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: auth-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -65,10 +60,8 @@ services:
   - type: web
     name: dsf-user
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.user
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: user-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -83,10 +76,8 @@ services:
   - type: web
     name: dsf-catalog
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.catalog
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: catalog-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -105,10 +96,8 @@ services:
   - type: web
     name: dsf-order
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.order
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: order-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -129,10 +118,8 @@ services:
   - type: web
     name: dsf-admin
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.admin
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: admin-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -165,10 +152,8 @@ services:
   - type: web
     name: dsf-email
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.email
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: email-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:
@@ -191,10 +176,8 @@ services:
   - type: web
     name: dsf-chat
     env: docker
-    dockerfilePath: backend/Dockerfile
+    dockerfilePath: backend/Dockerfile.chat
     dockerContext: backend
-    dockerBuildArgs:
-      SERVICE_NAME: ai-chat-service
     plan: free
     healthCheckPath: /actuator/health
     envVars:

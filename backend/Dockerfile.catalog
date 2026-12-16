@@ -1,0 +1,24 @@
+FROM maven:3.8.8-eclipse-temurin-17 AS builder
+WORKDIR /app
+COPY pom.xml .
+COPY shared-core/ shared-core/
+COPY api-gateway/ api-gateway/
+COPY auth-service/ auth-service/
+COPY user-service/ user-service/
+COPY catalog-service/ catalog-service/
+COPY order-service/ order-service/
+COPY admin-service/ admin-service/
+COPY email-service/ email-service/
+COPY monolith-service/ monolith-service/
+COPY ai-chat-service/ ai-chat-service/
+RUN mvn clean package -DskipTests
+
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+RUN groupadd --system appgroup && useradd --system --gid appgroup --no-create-home appuser
+COPY --from=builder /app/catalog-service/target/catalog-service-1.0.0.jar app.jar
+COPY uploads/ uploads/
+RUN chown -R appuser:appgroup /app
+USER appuser
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx256m", "-Xms128m", "-Xss512k", "-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=192m", "-jar", "app.jar"]
