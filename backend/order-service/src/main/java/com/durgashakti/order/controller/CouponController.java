@@ -2,6 +2,7 @@ package com.durgashakti.order.controller;
 
 import com.durgashakti.order.dto.CouponValidateRequest;
 import com.durgashakti.order.service.CouponService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,7 @@ public class CouponController {
 
     @PostMapping("/coupons/validate")
     public ResponseEntity<Map<String, Object>> validateCoupon(
-            @RequestBody CouponValidateRequest req,
+            @Valid @RequestBody CouponValidateRequest req,
             Authentication authentication) {
         UUID userId = UUID.fromString((String) authentication.getPrincipal());
         Map<String, Object> result = couponService.validateCoupons(userId, req.getCodes(), req.getCartSubtotal());
