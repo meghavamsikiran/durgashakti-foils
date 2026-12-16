@@ -67,7 +67,7 @@ public class AuthController {
     @PostMapping("/auth/forgot-password")
     public ResponseEntity<Map<String, String>> forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
         authService.forgotPassword(req);
-        return ResponseEntity.ok(Map.of("message", "OTP sent successfully to email"));
+        return ResponseEntity.ok(Map.of("message", "If an account exists for this email, a recovery code has been sent."));
     }
 
     @PostMapping("/auth/reset-password")

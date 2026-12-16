@@ -23,7 +23,8 @@ const normalizeAuthError = (error) => {
 };
 
 const Login = () => {
-  const [isLogin, setIsLogin] = useState(true);
+  // /login?mode=signup (also /signup and /register) opens the sign-up form directly.
+  const [isLogin, setIsLogin] = useState(() => new URLSearchParams(window.location.search).get('mode') !== 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');

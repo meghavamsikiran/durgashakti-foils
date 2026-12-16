@@ -10,4 +10,5 @@ public interface AdminProductService {
     Product updateProduct(UUID id, Product updatedProduct);
     Product updateProductStatus(UUID id, Boolean isActive);
     void deleteProduct(UUID id);
+    Product adjustStock(UUID id, int delta);
 }

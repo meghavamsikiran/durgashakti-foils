@@ -70,6 +70,21 @@ public class AdminProductServiceImpl implements AdminProductService {
     }
 
     @Override
+    public Product adjustStock(UUID id, int delta) {
+        Product p = productRepository.findByIdWithLock(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
+        int current = p.getStockQuantity() != null ? p.getStockQuantity() : 0;
+        int next = current + delta;
+        if (next < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot remove " + Math.abs(delta) + " units; only " + current + " in stock.");
+        }
+        p.setStockQuantity(next);
+        p.setInStock(next > 0);
+        p.setUpdatedAt(OffsetDateTime.now());
+        return productRepository.save(p);
+    }
+
+    @Override
     public void deleteProduct(UUID id) {
         Product p = productRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));

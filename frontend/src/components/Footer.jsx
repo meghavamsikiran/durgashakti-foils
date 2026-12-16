@@ -18,10 +18,18 @@ const WhatsAppIcon = (props) => (
   </svg>
 );
 
+
+// "Durga Shakthi Foils PvtLtd" + " PVT. LTD." rendered the suffix twice; normalise to one.
+const legalCompanyName = (name) => {
+  const base = String(name || 'Durga Shakti Foils').replace(/\s*(private\s*limited|pvt\.?\s*ltd\.?|pvtltd)\s*$/i, '').trim();
+  return `${base} Pvt. Ltd.`;
+};
+
 const DEFAULT_PROFILE = {
   companyName: 'Durga Shakti Foils',
   gstNumber: '',
-  companyPhone: '+91 83675 42954',
+  // Same number as the live business profile, so the page doesn't flip numbers while settings load.
+  companyPhone: '+91 99014 52954',
   companyEmail: '',
   companyAddress: 'Plot no 1, Road No. 1, Maruthi nagar, Mallampet, Hyderabad, Telangana 500090',
   googleMapsLink: '',
@@ -224,7 +232,7 @@ const Footer = () => {
 
         <div className="mt-12 border-t border-white/10 pt-7 text-center">
           <p className="text-xs font-semibold text-white/45">
-            (c) {new Date().getFullYear()} {profile.companyName} PVT. LTD. All rights reserved.
+            © {new Date().getFullYear()} {legalCompanyName(profile.companyName)}. All rights reserved.
           </p>
         </div>
       </div>

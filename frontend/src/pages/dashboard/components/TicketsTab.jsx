@@ -17,7 +17,7 @@ const getDisplayTicketId = (ticket) => {
 const TicketsTab = () => {
   const [tickets, setTickets] = useState(() => {
     const cached = apiClient.getCachedDataSync('/contacts/my');
-    return cached?.data?.items || [];
+    return [...(cached?.data?.items || [])].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
   });
   const [loading, setLoading] = useState(() => {
     const cached = apiClient.getCachedDataSync('/contacts/my');
@@ -73,7 +73,8 @@ const TicketsTab = () => {
         apiClient.invalidateCache('/contacts/my');
       }
       const res = await contactService.getMyTickets();
-      setTickets(res.items || []);
+      // Newest first (the API returns them in storage order).
+      setTickets([...(res.items || [])].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)));
     } catch {
       // Silently ignore background fetch errors — cached tickets stay visible.
       // Only set empty state if we have nothing to show.

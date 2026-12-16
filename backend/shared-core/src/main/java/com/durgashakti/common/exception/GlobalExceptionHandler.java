@@ -79,6 +79,55 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body(HttpStatus.NOT_FOUND, "Resource not found"));
     }
 
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<Map<String, Object>> handleAccessDenied(Exception ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "You do not have permission to perform this action");
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+    }
+
+    @ExceptionHandler({
+        org.springframework.http.converter.HttpMessageNotReadableException.class,
+        org.springframework.web.bind.MissingServletRequestParameterException.class,
+        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+        org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+        jakarta.validation.ConstraintViolationException.class,
+        IllegalArgumentException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleBadRequest(Exception ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "Invalid request: " + (ex.getMessage() != null ? ex.getMessage().split("\n")[0] : "malformed input"));
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodNotAllowed(Exception ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "Method not allowed");
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
+    }
+
+    @ExceptionHandler({
+        org.springframework.web.multipart.MultipartException.class,
+        org.springframework.web.HttpMediaTypeNotSupportedException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleMultipart(Exception ex) {
+        if (ex instanceof org.springframework.web.multipart.MaxUploadSizeExceededException) {
+            return handleTooLarge(ex);
+        }
+        log.warn("Rejected malformed upload/request body: {}", ex.getMessage());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "Could not read the uploaded file: " + (ex.getMessage() != null ? ex.getMessage().split("\n")[0] : "invalid multipart request"));
+        return ResponseEntity.badRequest().body(body);
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleTooLarge(Exception ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("detail", "Uploaded file is too large");
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(body);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
         log.error("Unhandled exception", ex);

@@ -2,6 +2,8 @@ package com.durgashakti.auth.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -11,12 +13,17 @@ public class UpdateProfileRequest {
     private String email;
 
     @JsonProperty("full_name")
+    @Size(max = 100, message = "Full name must be at most 100 characters")
+    @Pattern(regexp = "^(?!\\s*$).+", message = "Full name cannot be blank")
     private String fullName;
 
+    @Pattern(regexp = "^(\\+?91[\\s-]?)?[6-9]\\d{9}$", message = "Phone number must be a valid 10-digit Indian mobile number")
     private String phone;
 
     @JsonProperty("profile_pic")
-    private String profilePic;
+    @Size(max = 1000, message = "Profile picture URL is too long")
+    private String profilePicValidated;
+
 
     public String getEmail() {
         return email;
@@ -43,10 +50,10 @@ public class UpdateProfileRequest {
     }
 
     public String getProfilePic() {
-        return profilePic;
+        return profilePicValidated;
     }
 
     public void setProfilePic(String profilePic) {
-        this.profilePic = profilePic;
+        this.profilePicValidated = profilePic;
     }
 }

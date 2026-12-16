@@ -7,6 +7,7 @@ import {
 import { toast } from 'sonner';
 import { Button } from '../../../components/ui/button';
 import TablePagination from '../../../components/ui/TablePagination';
+import { computeOrderStats, isWalletPaid } from '../../../utils/orderStats';
 
 const CustomSelect = ({ value, onChange, options }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -118,9 +119,13 @@ const TransactionsTab = ({ orders, loading, error }) => {
 
   const transactions = (orders || []).map((order) => ({
     id: order.id,
+    // Show the gateway payment id customers quote to their bank, not our internal order UUID.
     transaction_id:
+      order.razorpay_payment_id ||
       order.transaction_id ||
-      (String(order.payment_method || '').toLowerCase() === 'cod' ? 'Cash on Delivery' : order.id),
+      (String(order.payment_method || '').toLowerCase() === 'cod'
+        ? 'Cash on Delivery'
+        : isWalletPaid(order) ? 'DSF Wallet' : '—'),
     order_number: order.order_number,
     amount: order.total_amount,
     date: order.created_at,
@@ -204,19 +209,12 @@ const TransactionsTab = ({ orders, loading, error }) => {
     currentPage * PAGE_SIZE
   );
 
+  const orderStats = computeOrderStats(orders);
   const stats = {
-    totalSpent: transactions
-      .filter(tx => ['paid', 'completed', 'success', 'delivered'].includes(String(tx.status || '').toLowerCase()))
-      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-    pendingAmount: transactions
-      .filter(tx => ['pending', 'unpaid', 'processing', 'pending_payment'].includes(String(tx.status || '').toLowerCase()))
-      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
-    successCount: transactions
-      .filter(tx => ['paid', 'completed', 'success', 'delivered'].includes(String(tx.status || '').toLowerCase()))
-      .length,
-    refundedAmount: transactions
-      .filter(tx => ['refunded', 'refund initiated', 'refund_initiated', 'refund credited', 'refund_credited', 'failed'].includes(String(tx.status || '').toLowerCase()))
-      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0),
+    totalSpent: orderStats.totalSpent,
+    pendingAmount: orderStats.pendingAmount,
+    successCount: orderStats.doneCount,
+    refundedAmount: orderStats.refundedAmount,
   };
 
   return (
@@ -237,7 +235,7 @@ const TransactionsTab = ({ orders, loading, error }) => {
                 <span>Done: <span className="font-bold text-[#25D958]">{stats.successCount}</span></span>
               </div>
               <div className="bg-[#131B17] border border-[#26322B]/65 px-3.5 py-1.5 rounded-lg shrink-0">
-                <span>Refunds/Failed: <span className="font-bold text-white">₹{stats.refundedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></span>
+                <span>Refunded: <span className="font-bold text-white">₹{stats.refundedAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span></span>
               </div>
             </div>
 

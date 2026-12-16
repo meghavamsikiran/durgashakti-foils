@@ -125,7 +125,12 @@ const WalletTab = () => {
 
   const handleTopUp = async () => {
     const amt = Number(topUpAmount);
-    if (!amt || amt <= 0) return;
+    if (!amt || amt < 1) {
+      // Razorpay's minimum charge is ₹1; say so instead of silently doing nothing.
+      setTopUpMsg({ type: 'error', text: 'Minimum top-up amount is ₹1.' });
+      toast.error('Minimum top-up amount is ₹1.');
+      return;
+    }
     setTopUpLoading(true);
     setTopUpMsg({ type: '', text: '' });
 
@@ -154,6 +159,7 @@ const WalletTab = () => {
         amount: amount,
         currency: 'INR',
         name: 'DurgaShakti Foils',
+        image: window.location.origin + '/favicon.webp',
         description: `Wallet Top-up (₹${amt})`,
         order_id: razorpay_order_id,
         handler: async function (response) {
@@ -168,6 +174,7 @@ const WalletTab = () => {
 
             if (topupRes.data?.success) {
               setTopUpMsg({ type: 'success', text: topupRes.data.message || 'Top-up successful!' });
+              toast.success(`₹${amt} added to your DSF Wallet`);
               setShowTopUpModal(false);
               setTopUpAmount('500');
               fetchWalletData();
@@ -175,7 +182,9 @@ const WalletTab = () => {
               setTopUpMsg({ type: 'error', text: topupRes.data?.error || 'Payment verification failed' });
             }
           } catch (err) {
-            setTopUpMsg({ type: 'error', text: err.response?.data?.error || 'Top-up credit failed after payment.' });
+            const msg = err.response?.data?.error || 'We received your payment but could not confirm it yet. It will be credited automatically shortly.';
+            setTopUpMsg({ type: 'error', text: msg });
+            toast.error(msg);
           } finally {
             setTopUpLoading(false);
           }
@@ -193,7 +202,9 @@ const WalletTab = () => {
       const rzp = new window.Razorpay(options);
       rzp.open();
     } catch (err) {
-      setTopUpMsg({ type: 'error', text: err.response?.data?.error || 'Failed to initialize payment. Please try again.' });
+      const msg = err.response?.data?.error || err.response?.data?.detail || 'Failed to initialize payment. Please try again.';
+      setTopUpMsg({ type: 'error', text: msg });
+      toast.error(msg);
       setTopUpLoading(false);
     }
   };

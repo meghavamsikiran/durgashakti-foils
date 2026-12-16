@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import adminService from '../services/admin.service';
 import apiClient from '../../services/core/apiClient';
@@ -145,6 +145,7 @@ const patchOrderStatus = (order, status, extraData = {}) => {
 
 const OrdersPage = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const [rows, setRows] = useState(() => {
     const cached = adminService.getCached('/admin/orders', { page: 1, limit: PAGE_SIZE, search: '' });
@@ -296,7 +297,7 @@ const OrdersPage = () => {
       }));
       setRows(items);
       setTotal(response.data.total || 0);
-      apiClient.get('/admin/analytics/summary', { silent: true }).then((mRes) => {
+      adminService.getDashboardMetrics().then((mRes) => {
         setMetrics(mRes.data || null);
       }).catch(() => {});
       setSelectedOrderForModal((prev) => {
@@ -1303,6 +1304,21 @@ const OrdersPage = () => {
                                 return <div className="flex items-center justify-center gap-2">{buttons}</div>;
                               }
 
+                              // Orders still in a return/refund flow have follow-up steps on the details page
+                              // (mark received, process refund, retry); don't label them "Finalized".
+                              const inReturnFlow = (order.items || []).some(it => ['RETURN_APPROVED', 'SELF_SHIPPED', 'RETURN_RECEIVED', 'REFUND_INITIATED', 'REFUND_FAILED', 'EXCHANGE_APPROVED', 'EXCHANGE_RECEIVED', 'EXCHANGE_SHIPPED'].includes(it.return_status));
+                              if (inReturnFlow && actions.length === 0) {
+                                const isSuper = window.location.pathname.startsWith('/superadmin');
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={() => navigate(`${isSuper ? '/superadmin' : '/admin'}/orders/${order.id}`)}
+                                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-100"
+                                  >
+                                    <span className="text-[10px] font-black uppercase tracking-widest">Continue Return</span>
+                                  </button>
+                                );
+                              }
                               return (
                                 <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500">
                                   <CheckCircle2 className="w-3.5 h-3.5" />

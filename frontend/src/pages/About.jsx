@@ -59,7 +59,7 @@ const About = () => {
           {[
             { value: "10K+", label: "Happy Customers", icon: Users, desc: "Across homes & caterers" },
             { value: "100%", label: "Pure Food-Grade", icon: ShieldCheck, desc: "Virgin alloy aluminum" },
-            { value: "ISO 9", label: "Certified Facility", icon: Award, desc: "9001:2015 strict controls" },
+            { value: "ISO 9001", label: "Certified Facility", icon: Award, desc: "ISO 9001:2015 quality controls" },
             { value: "Hyderabad", label: "State-of-the-Art", icon: Warehouse, desc: "Maruthi Nagar, Mallampet" },
           ].map((stat, idx) => (
             <motion.div

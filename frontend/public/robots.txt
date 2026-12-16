@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /superadmin
+Disallow: /dashboard
+Disallow: /checkout
+Disallow: /cart
+Disallow: /order
+Disallow: /login
+
+Sitemap: https://durgashakti-foils.vercel.app/sitemap.xml

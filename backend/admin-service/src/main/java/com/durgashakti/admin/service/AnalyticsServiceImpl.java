@@ -30,12 +30,12 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final JdbcTemplate jdbcTemplate;
 
     private static final List<String> REVENUE_ORDER_STATUSES = List.of(
-            "processing", "placed", "confirmed", "packaging", "shipped", "in_transit",
+            "processing", "placed", "confirmed", "packaging", "packed", "shipped", "in_transit",
             "out_for_delivery", "delivered", "return_requested", "return_rejected", "return_expired"
     );
 
     private static final List<String> REVENUE_PAYMENT_STATUSES = List.of(
-            "completed", "paid", "cash on delivery"
+            "completed", "paid", "cash on delivery", "paid via wallet"
     );
 
     public AnalyticsServiceImpl(AdminOrderRepository orderRepository,
@@ -151,13 +151,14 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                 deliveryDurationCount++;
             }
 
-            if ("delivered".equals(oStatus) || "return_expired".equals(oStatus)) {
+            // return_rejected / return_expired orders were delivered and kept by the customer.
+            if ("delivered".equals(oStatus) || "return_expired".equals(oStatus) || "return_rejected".equals(oStatus)) {
                 totalDelivered++;
                 rangeDelivered++;
                 if (o.getDeliveredAt() != null) {
                     if (o.getDeliveredAt().isAfter(todayStart)) todayDelivered++;
                 } else if (o.getCreatedAt().isAfter(todayStart)) todayDelivered++;
-            } else if (List.of("placed", "confirmed", "processing", "packaging", "pending_payment").contains(oStatus)) {
+            } else if (List.of("placed", "confirmed", "processing", "packaging", "packed", "pending_payment").contains(oStatus)) {
                 rangePending++;
                 if (o.getCreatedAt().isAfter(todayStart)) todayPending++;
             } else if (List.of("shipped", "in_transit", "out_for_delivery").contains(oStatus)) {

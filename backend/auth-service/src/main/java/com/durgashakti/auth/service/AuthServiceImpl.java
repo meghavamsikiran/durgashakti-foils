@@ -241,9 +241,36 @@ public class AuthServiceImpl implements AuthService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
 
-        if (req.getFullName() != null) user.setFullName(req.getFullName());
-        if (req.getPhone() != null) user.setPhone(req.getPhone());
-        if (req.getEmail() != null) {
+        String role = user.getRole() != null ? user.getRole().toUpperCase() : "CUSTOMER";
+        boolean isSuperAdmin = "SUPER_ADMIN".equals(role);
+        boolean isAdmin = "ADMIN".equals(role);
+
+        // Admin identity details are managed by the super administrator (as the admin UI states).
+        if (isAdmin && (req.getFullName() != null || req.getPhone() != null || req.getEmail() != null)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Admin profile details can only be changed by the Super Administrator.");
+        }
+
+        if (req.getFullName() != null) {
+            String name = req.getFullName().trim();
+            if (name.isEmpty()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Full name cannot be blank");
+            }
+            user.setFullName(name);
+        }
+        if (req.getPhone() != null) {
+            String digits = req.getPhone().replaceAll("\\D", "");
+            if (digits.length() == 12 && digits.startsWith("91")) digits = digits.substring(2);
+            if (!digits.matches("[6-9]\\d{9}")) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Phone number must be a valid 10-digit Indian mobile number");
+            }
+            user.setPhone(digits);
+        }
+        // Changing the login email without proving ownership allows account pre-hijacking
+        // (Google sign-in matches accounts by email), so only the super admin may do it here.
+        if (req.getEmail() != null && !req.getEmail().equalsIgnoreCase(user.getEmail()) && !isSuperAdmin) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Email address cannot be changed from the profile. Please contact support.");
+        }
+        if (req.getEmail() != null && isSuperAdmin) {
             String newEmail = req.getEmail().toLowerCase();
             if (!isValidGmail(newEmail)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Only valid @gmail.com accounts are permitted.");
@@ -299,8 +326,14 @@ public class AuthServiceImpl implements AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Only valid @gmail.com accounts are permitted.");
         }
 
-        User user = userRepository.findByEmailIgnoreCase(req.getEmail())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
+        // Same response whether or not the account exists, so this endpoint can't be used
+        // to find out which email addresses are registered.
+        java.util.Optional<User> maybeUser = userRepository.findByEmailIgnoreCase(req.getEmail());
+        if (maybeUser.isEmpty()) {
+            log.info("Password reset requested for an unregistered email; responding generically");
+            return;
+        }
+        User user = maybeUser.get();
 
         String otp = String.format("%06d", new SecureRandom().nextInt(1000000));
         OffsetDateTime expiry = OffsetDateTime.now().plusMinutes(15);

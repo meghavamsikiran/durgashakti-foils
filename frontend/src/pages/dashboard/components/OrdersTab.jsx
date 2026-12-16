@@ -5,7 +5,8 @@ import { Clock, Search, Filter, RefreshCw, ChevronDown, Copy, Check } from 'luci
 import apiClient from '../../../services/core/apiClient';
 import { Button } from '../../../components/ui/button';
 import TablePagination from '../../../components/ui/TablePagination';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { computeOrderStats } from '../../../utils/orderStats';
 
 const CustomSelect = ({ value, onChange, options }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -142,14 +143,24 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
     { value: 'custom', label: 'Date Range' },
   ];
 
-  const getPaymentMethodLabel = (order) => (
-    (order.payment_method || '').toLowerCase() === 'cod' ? 'COD' : 'Prepaid'
-  );
+  const isWalletPaid = (order) => {
+    const m = (order.payment_method || '').toLowerCase();
+    return m === 'wallet' || m === 'dsf_wallet' || (order.payment_status || '').toLowerCase().includes('wallet');
+  };
+
+  const getPaymentMethodLabel = (order) => {
+    if ((order.payment_method || '').toLowerCase() === 'cod') return 'COD';
+    if (isWalletPaid(order)) return 'DSF Wallet';
+    return 'Prepaid';
+  };
+
+  // Mirrors OrderCancellationPolicy.CUSTOMER_CANCELLABLE on the server.
+  const CUSTOMER_CANCELLABLE = ['pending', 'pending_payment', 'processing', 'placed', 'confirmed', 'packed', 'packaging'];
 
   const getPaymentStatusLabel = (order) => {
     const status = (order.payment_status || '').toLowerCase();
     if (status === 'cash on delivery') return 'To Collect';
-    if (status === 'paid' || status === 'completed') return 'Paid';
+    if (status === 'paid' || status === 'completed' || status === 'paid via wallet') return 'Paid';
     if (status === 'refund_pending') return 'Refund Initiated';
     if (status === 'refund_failed') return 'Refund Failed';
     if (status === 'refunded') return 'Refund Credited';
@@ -297,23 +308,7 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
     return ['delivered', 'return_requested', 'return_approved', 'return_rejected', 'refunded'].includes(status);
   };
 
-  const stats = {
-    totalSpent: (orders || [])
-      .filter(o => ['paid', 'completed', 'success', 'delivered'].includes(String(o.payment_status || '').toLowerCase()) || ['delivered'].includes(String(o.order_status || '').toLowerCase()))
-      .reduce((sum, o) => sum + Number(o.total_amount || 0), 0),
-      
-    pendingAmount: (orders || [])
-      .filter(o => ['pending', 'unpaid', 'processing', 'pending_payment'].includes(String(o.payment_status || '').toLowerCase()) && !['cancelled', 'failed'].includes(String(o.order_status || '').toLowerCase()))
-      .reduce((sum, o) => sum + Number(o.total_amount || 0), 0),
-      
-    doneCount: (orders || [])
-      .filter(o => ['delivered', 'completed'].includes(String(o.order_status || '').toLowerCase()))
-      .length,
-      
-    refundedAmount: (orders || [])
-      .filter(o => ['refunded', 'refund_credited', 'refund credited', 'refund_pending', 'refund initiated', 'refund_initiated'].includes(String(o.payment_status || '').toLowerCase()))
-      .reduce((sum, o) => sum + Number(o.total_amount || 0), 0)
-  };
+  const stats = computeOrderStats(orders);
 
   if (loading) {
     return (
@@ -569,7 +564,7 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
                   </div>
 
                   <div className="text-xs text-slate-400 pt-1">
-                    Payment ID: <span className="font-mono text-slate-300">{order.razorpay_payment_id || order.transaction_id || 'COD'}</span>
+                    Payment ID: <span className="font-mono text-slate-300">{order.razorpay_payment_id || order.transaction_id || (isWalletPaid(order) ? 'DSF Wallet' : (order.payment_method || '').toLowerCase() === 'cod' ? 'COD' : '—')}</span>
                   </div>
                 </div>
 
@@ -591,16 +586,16 @@ const OrdersTab = ({ orders, loading, error, onRetry, onCancelOrder }) => {
                     ₹{Number(order.total_amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                   <div className="flex gap-2">
-                    {['pending', 'pending_payment', 'processing'].includes(order.order_status) && (
+                    {CUSTOMER_CANCELLABLE.includes((order.order_status || '').toLowerCase()) && (
                       <Button variant="ghost" onClick={() => onCancelOrder(order.id)} className="text-rose-400 hover:bg-rose-500/10 rounded-lg text-xs font-bold px-3">Cancel</Button>
                     )}
 
-                    <button 
-                      onClick={() => window.open(`/order/${order.id}`, '_blank')}
+                    <Link
+                      to={`/order/${order.id}`}
                       className="px-5 py-2 text-sm font-semibold text-[#0C1310] bg-[#25D958] hover:bg-[#1bb847] rounded-lg transition-colors whitespace-nowrap font-bold"
                     >
                       View Details
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>

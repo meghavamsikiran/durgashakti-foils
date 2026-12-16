@@ -21,8 +21,9 @@ public class AnalyticsController {
         this.analyticsService = analyticsService;
     }
 
+    // Admins with the dashboard permission need the summary cards; full analytics stays separate.
     @GetMapping({"/analytics", "/admin/analytics/summary"})
-    @PreAuthorize("hasAuthority('view_analytics')")
+    @PreAuthorize("hasAuthority('view_analytics') or hasAuthority('view_dashboard')")
     public ResponseEntity<Map<String, Object>> getDashboardSummary(
             @RequestParam(value = "timeframe", required = false) String timeframe,
             @RequestParam(value = "start_date", required = false) String startDate,

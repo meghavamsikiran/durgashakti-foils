@@ -56,6 +56,7 @@ public class AdminCouponController {
     @PostMapping("/coupons")
     @PreAuthorize("hasAuthority('manage_coupons')")
     public ResponseEntity<Coupon> create(@RequestBody Coupon coupon) {
+        validateCoupon(coupon, true);
         Coupon created = adminCouponService.create(coupon);
         auditLogService.logAction("COUPON_CREATED", "voucher", created.getCode() != null ? created.getCode() : created.getId().toString(),
                 Map.of("code", created.getCode() != null ? created.getCode() : "N/A",
@@ -67,6 +68,7 @@ public class AdminCouponController {
     @PutMapping("/coupons/{id}")
     @PreAuthorize("hasAuthority('manage_coupons')")
     public ResponseEntity<Coupon> update(@PathVariable("id") UUID id, @RequestBody Coupon coupon) {
+        validateCoupon(coupon, false);
         Coupon updated = adminCouponService.update(id, coupon);
         auditLogService.logAction("COUPON_UPDATED", "voucher", updated.getCode() != null ? updated.getCode() : id.toString(),
                 Map.of("code", updated.getCode() != null ? updated.getCode() : "N/A",
@@ -435,5 +437,27 @@ public class AdminCouponController {
             settings.putAll(settingOpt.get().getValue());
         }
         return settings;
+    }
+
+    private static void validateCoupon(Coupon c, boolean creating) {
+        java.util.List<String> errors = new java.util.ArrayList<>();
+        if (creating && (c.getCode() == null || c.getCode().isBlank())) errors.add("Coupon code is required");
+        if (c.getCode() != null && !c.getCode().isBlank() && !c.getCode().trim().matches("[A-Za-z0-9_-]{3,30}")) {
+            errors.add("Coupon code must be 3-30 letters, digits, '-' or '_'");
+        }
+        String type = c.getDiscountType() != null ? c.getDiscountType().toLowerCase() : null;
+        java.math.BigDecimal v = c.getDiscountValue();
+        if ("percentage".equals(type)) {
+            if (v == null || v.signum() <= 0 || v.compareTo(java.math.BigDecimal.valueOf(100)) > 0) errors.add("Percentage discount must be between 0 and 100");
+        } else if ("flat".equals(type)) {
+            if (v == null || v.signum() <= 0) errors.add("Flat discount must be greater than 0");
+        } else if (creating && !"free_shipping".equals(type)) {
+            errors.add("Discount type must be percentage, flat or free_shipping");
+        }
+        if (c.getMinCartValue() != null && c.getMinCartValue().signum() < 0) errors.add("Minimum order amount cannot be negative");
+        if (c.getMaxDiscountLimit() != null && c.getMaxDiscountLimit().signum() < 0) errors.add("Maximum discount cannot be negative");
+        if (!errors.isEmpty()) {
+            throw new com.durgashakti.common.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, String.join("; ", errors));
+        }
     }
 }

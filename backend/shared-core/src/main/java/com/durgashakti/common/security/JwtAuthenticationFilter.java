@@ -70,11 +70,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 if ("SUPER_ADMIN".equalsIgnoreCase(role)) {
+                    // Every permission defined in frontend/src/admin/constants/rbac.js, plus legacy names.
                     List<String> allPerms = List.of(
-                        "view_products", "edit_products", "view_inventory", "view_orders", 
-                        "view_order_details", "view_customers", "view_inquiries", "view_reviews", 
-                        "view_transactions", "view_analytics", "view_gst_reports", "manage_admins", 
-                        "view_audit_logs", "manage_settings", "manage_coupons"
+                        "view_products", "create_products", "edit_products", "delete_products",
+                        "view_inventory", "update_stock",
+                        "view_orders", "view_order_details", "update_order_status", "cancel_orders", "update_payment_status",
+                        "view_customers", "view_customer_history",
+                        "view_inquiries", "reply_inquiry", "update_inquiry_status",
+                        "view_reviews", "moderate_reviews", "reply_reviews",
+                        "view_transactions", "export_payment_reports",
+                        "view_analytics", "view_dashboard",
+                        "view_gst_reports", "export_gst_reports",
+                        "manage_admins", "create_admin", "edit_admin", "delete_admin", "disable_admin", "assign_permissions",
+                        "view_audit_logs",
+                        "manage_settings", "manage_banner", "manage_coupons",
+                        "manage_wallet", "view_wallet_audit"
                     );
                     for (String perm : allPerms) {
                         SimpleGrantedAuthority auth = new SimpleGrantedAuthority(perm);

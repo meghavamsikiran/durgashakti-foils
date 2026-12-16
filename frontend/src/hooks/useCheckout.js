@@ -68,6 +68,9 @@ export const useCheckout = () => {
   
   // Prevent duplicate order submissions
   const orderInProgress = useRef(false);
+  // Set once an order exists, so clearing the cart can't trigger the empty-cart redirect
+  // and override the navigation to the success / order page.
+  const orderCompleted = useRef(false);
 
   const [products, setProducts] = useState({});
   const [loading, setLoading] = useState(false);
@@ -229,7 +232,7 @@ export const useCheckout = () => {
       return;
     }
     if (cartItemsCount === 0) {
-      if (orderInProgress.current || localStorage.getItem(PENDING_RAZORPAY_ORDER_KEY)) {
+      if (orderInProgress.current || orderCompleted.current || localStorage.getItem(PENDING_RAZORPAY_ORDER_KEY)) {
         return;
       }
       navigate('/cart');
@@ -508,6 +511,7 @@ export const useCheckout = () => {
 
         const response = await orderService.createOrder(orderData);
         const orderId = response.id;
+        orderCompleted.current = true;
         const orderNumber = response.order_number;
         const rzpOrderId = response.razorpay_order_id;
         const totalAmount = response.total_amount;
@@ -549,7 +553,7 @@ export const useCheckout = () => {
             ondismiss: function () {
               clearRazorpayLaunchState();
               toast.info('Payment window closed. You can complete the payment from the order details page.');
-              navigate(`/order/${orderId}`);
+              (orderCompleted.current = true, navigate(`/order/${orderId}`));
               orderInProgress.current = false;
             },
             width: 1200,
@@ -582,17 +586,17 @@ export const useCheckout = () => {
                 localStorage.removeItem(PENDING_RAZORPAY_ORDER_KEY);
                 toast.success('Payment verified successfully!');
                 await clearCart();
-                navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=online`);
+                orderCompleted.current = true; navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=online`);
               } else {
                 toast.error('Payment verification failed.');
-                navigate(`/order/${orderId}`);
+                (orderCompleted.current = true, navigate(`/order/${orderId}`));
               }
             } catch {
               // Payment was successful on Razorpay's side but verify call failed
               // (e.g. server cold start, network timeout). The webhook will confirm it.
               toast.info('Payment received! Confirming your order — this may take a moment.');
               clearCart().catch(() => {});
-              navigate(`/order/${orderId}`);
+              (orderCompleted.current = true, navigate(`/order/${orderId}`));
             } finally {
               setLoading(false);
               orderInProgress.current = false;
@@ -604,7 +608,7 @@ export const useCheckout = () => {
         rzp.on('payment.failed', function (resp) {
           clearRazorpayLaunchState();
           toast.error(resp.error?.description || 'Payment failed.');
-          navigate(`/order/${orderId}`);
+          (orderCompleted.current = true, navigate(`/order/${orderId}`));
           orderInProgress.current = false;
         });
         rzp.open();
@@ -616,6 +620,7 @@ export const useCheckout = () => {
       // Wallet or COD path
       const response = await orderService.createOrder(orderData);
       const orderId = response.id;
+      orderCompleted.current = true;
       const orderNumber = response.order_number;
 
       if (paymentMethod === 'wallet') {
@@ -624,7 +629,7 @@ export const useCheckout = () => {
         if (!rzpOrderId) {
           toast.success('Order placed successfully using wallet balance!');
           clearCart().catch(() => {});
-          navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=wallet`);
+          orderCompleted.current = true; navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=wallet`);
           setLoading(false);
           orderInProgress.current = false;
           return;
@@ -634,7 +639,7 @@ export const useCheckout = () => {
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded) {
           toast.error("Failed to load payment window for remaining due. Complete payment from order page.");
-          navigate(`/order/${orderId}`);
+          (orderCompleted.current = true, navigate(`/order/${orderId}`));
           setLoading(false);
           orderInProgress.current = false;
           return;
@@ -660,15 +665,15 @@ export const useCheckout = () => {
               if (verifyRes && verifyRes.success) {
                 toast.success('Payment completed successfully!');
                 clearCart().catch(() => {});
-                navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=wallet`);
+                orderCompleted.current = true; navigate(`/order-success?order_id=${orderId}&order_number=${orderNumber}&payment_method=wallet`);
               } else {
                 toast.error('Payment verification failed.');
-                navigate(`/order/${orderId}`);
+                (orderCompleted.current = true, navigate(`/order/${orderId}`));
               }
             } catch {
               toast.info('Payment received! Confirming your order — this may take a moment.');
               clearCart().catch(() => {});
-              navigate(`/order/${orderId}`);
+              (orderCompleted.current = true, navigate(`/order/${orderId}`));
             } finally {
               setLoading(false);
               orderInProgress.current = false;
@@ -677,7 +682,7 @@ export const useCheckout = () => {
           modal: {
             ondismiss: function () {
               toast.info('Payment window closed. Complete remaining balance on order page.');
-              navigate(`/order/${orderId}`);
+              (orderCompleted.current = true, navigate(`/order/${orderId}`));
               orderInProgress.current = false;
             }
           }
@@ -693,7 +698,7 @@ export const useCheckout = () => {
       toast.success('Order placed successfully!');
       clearCart().catch(() => {});
       paymentService.confirmCOD(orderId).catch(() => {});
-      navigate(`/order-success?order_id=${orderId}&order_number=${response.order_number}&payment_method=cod`);
+      orderCompleted.current = true; navigate(`/order-success?order_id=${orderId}&order_number=${response.order_number}&payment_method=cod`);
       setLoading(false);
       orderInProgress.current = false;
       return;

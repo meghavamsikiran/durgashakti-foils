@@ -231,6 +231,8 @@ const ProductsPage = () => {
 
   const handleToggleProductStatus = async (product) => {
     const nextStatus = product.is_active === false;
+    // Deactivating hides the product from the public shop immediately, so confirm first.
+    if (!nextStatus && !window.confirm(`Hide "${product.name}" from the shop? Customers will no longer be able to see or buy it.`)) return;
     setRows(prev => prev.map(row => row.id === product.id ? { ...row, is_active: nextStatus } : row));
     toast.success(`Product ${nextStatus ? 'activated' : 'deactivated'}`);
  
@@ -583,7 +585,7 @@ const ProductsPage = () => {
               </>
             )}
           </div>
-          {isSuperAdmin && !showForm && (
+          {(isSuperAdmin || hasPermission('create_products')) && !showForm && (
             <Button onClick={() => { resetForm(); setShowForm(true); }} className="rounded-xl flex items-center gap-2 px-6 h-[40px]">
               <Plus className="w-4 h-4" />
               Add Item
@@ -1093,6 +1095,7 @@ const ProductsPage = () => {
                             : 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border dark:border-emerald-500/20'
                         }`}
                         title={row.is_active === false ? 'Activate product' : 'Deactivate product'}
+                        aria-label={`${row.is_active === false ? 'Activate' : 'Deactivate'} ${row.name}`}
                       >
                         {row.is_active === false ? <ToggleLeft className="w-4 h-4" /> : <ToggleRight className="w-4 h-4" />}
                         {row.is_active === false ? 'Inactive' : 'Active'}
@@ -1108,12 +1111,16 @@ const ProductsPage = () => {
                   </td>
                   <td className="px-8 py-6 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <Button variant="ghost" size="sm" onClick={() => handleEdit(row)} className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary">
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => handleDelete(row.id)} className="h-8 w-8 p-0 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-rose-500">
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {canEditProducts && (
+                        <Button variant="ghost" size="sm" onClick={() => handleEdit(row)} aria-label={`Edit ${row.name}`} title="Edit product" className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary">
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      )}
+                      {(isSuperAdmin || hasPermission('delete_products')) && (
+                        <Button variant="ghost" size="sm" onClick={() => handleDelete(row.id)} aria-label={`Delete ${row.name}`} title="Delete product" className="h-8 w-8 p-0 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-rose-500">
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      )}
                     </div>
                   </td>
                 </tr>

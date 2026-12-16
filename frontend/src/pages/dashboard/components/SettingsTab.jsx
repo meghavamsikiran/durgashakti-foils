@@ -6,11 +6,18 @@ import { Input } from '../../../components/ui/input';
 import { Label } from '../../../components/ui/label';
 import { toast } from 'sonner';
 
+// Stored numbers may carry a +91 / 91 prefix; the input holds exactly 10 digits, so strip it first.
+// (Previously "+918341465938" was cut to its first 10 digits, "9183414659", on edit.)
+const toTenDigits = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+};
+
 const SettingsTab = ({ user, onUpdateProfile }) => {
   const [profileForm, setProfileForm] = useState({ 
     full_name: user?.full_name || '', 
     email: user?.email || '', 
-    phone: user?.phone || '' 
+    phone: toTenDigits(user?.phone)
   });
   const [updatingProfile, setUpdatingProfile] = useState(false);
 
@@ -36,7 +43,8 @@ const SettingsTab = ({ user, onUpdateProfile }) => {
       return;
     }
     setUpdatingProfile(true);
-    await onUpdateProfile({ ...profileForm, phone: cleanPhone });
+    // Email is not editable here; only send the fields the customer can change.
+    await onUpdateProfile({ full_name: profileForm.full_name.trim(), phone: last10 });
     setUpdatingProfile(false);
   };
 
@@ -66,7 +74,7 @@ const SettingsTab = ({ user, onUpdateProfile }) => {
               maxLength={10}
               value={profileForm.phone}
               onChange={e => {
-                const val = e.target.value.replace(/\D/g, '').slice(0, 10);
+                const val = toTenDigits(e.target.value).slice(0, 10);
                 setProfileForm({...profileForm, phone: val});
               }}
               className="h-12 rounded-lg bg-[#131B17] border border-[#26322B] focus:border-[#25D958] focus:ring-0 text-white transition-all px-4 text-sm font-medium"

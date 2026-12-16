@@ -12,9 +12,22 @@ import { useCart } from './../contexts/CartContext';
 
 const PENDING_RAZORPAY_ORDER_KEY = 'pending_razorpay_order';
 const COURIER_OPTIONS = ["BlueDart", "DTDC", "Delhivery", "India Post", "Ecom Express", "XpressBees", "Shadowfax", "Ekart Logistics", "DHL", "Professional Couriers", "Other"];
+// Exact matches only: the old substring check (includes('paid')) treated "unpaid" as paid.
 const isPaidPaymentStatus = (status) => {
-  const s = (status || '').toLowerCase();
-  return s === 'paid' || s === 'completed' || s.includes('paid via wallet') || s.includes('paid');
+  const s = (status || '').toLowerCase().trim();
+  return s === 'paid' || s === 'completed' || s === 'paid via wallet';
+};
+const RETURN_WINDOW_DAYS = 3;
+// Mirrors OrderServiceImpl: delivered_at, else shipment date, else order date (never updated_at).
+const isWithinReturnWindow = (order) => {
+  const base = order?.delivered_at || order?.shipment_date || order?.created_at;
+  if (!base) return false;
+  const deliveredIst = new Date(new Date(base).toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  const cutoff = new Date(deliveredIst);
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() + RETURN_WINDOW_DAYS + 1);
+  const nowIst = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+  return nowIst < cutoff;
 };
 const isRefundPaymentStatus = (status) => ['refund_pending', 'refund_failed', 'refunded'].includes((status || '').toLowerCase());
 const isOnlinePaymentPendingOrder = (orderData) => {
@@ -807,7 +820,7 @@ const OrderDetailsPage = () => {
                 const canPayOnline = isCod && !isPaid && !isRefundPending && !isRefundFailed && !isRefunded && !['cancelled', 'failed', 'refunded', 'return_approved', 'delivered'].includes((order.order_status || '').toLowerCase());
                 return (
                   <>
-                    <p className="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">{isCod ? 'Cash on Delivery' : 'Prepaid Online'}</p>
+                    <p className="font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">{isCod ? 'Cash on Delivery' : isWalletOrder ? 'DSF Wallet' : 'Prepaid Online'}</p>
                     {isRefunded ? (
                       <div className="bg-emerald-50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300 text-[10px] rounded-xl p-3 border border-emerald-100/60 dark:border-emerald-900/30 space-y-1.5 font-semibold">
                         <p className="font-extrabold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
@@ -896,6 +909,13 @@ const OrderDetailsPage = () => {
                             {retryingPayment ? 'Processing...' : 'Pay Online'}
                           </button>
                         )}
+                      </div>
+                    ) : ['cancelled', 'failed'].includes((order.order_status || '').toLowerCase()) || ['failed', 'cancelled'].includes((order.payment_status || '').toLowerCase()) ? (
+                      <div className="bg-rose-50 text-rose-800 text-[10px] rounded-xl p-3 border border-rose-100/80 space-y-1 font-semibold">
+                        <p className="font-extrabold flex items-center gap-1.5 text-rose-700">
+                          <span className="w-1.5 h-1.5 bg-rose-500 rounded-full"></span> Payment not completed
+                        </p>
+                        <p className="text-slate-500 dark:text-slate-300 uppercase tracking-widest text-[8px] font-black">This order was cancelled. No amount was charged{(order.payment_status || '').toLowerCase() === 'failed' ? '' : ' unless shown above'}.</p>
                       </div>
                     ) : (order.order_status || '').toLowerCase() === 'overdue' ? (
                       <div className="bg-rose-50 text-rose-800 text-[10px] rounded-xl p-3 border border-rose-100/80 space-y-1 font-semibold">
@@ -1914,7 +1934,7 @@ const OrderDetailsPage = () => {
                     View your item
                   </button>
                   
-                  {String(order.order_status || '').toLowerCase() === 'delivered' && (!item.return_status || String(item.return_status).toLowerCase() === 'none' || String(item.return_status).toLowerCase() === 'null') && order.payment_method?.toLowerCase() !== 'cod' && (
+                  {String(order.order_status || '').toLowerCase() === 'delivered' && isWithinReturnWindow(order) && (!item.return_status || String(item.return_status).toLowerCase() === 'none' || String(item.return_status).toLowerCase() === 'null') && order.payment_method?.toLowerCase() !== 'cod' && (
                     <button 
                       onClick={() => {
                         setIsReturning(item.product_id);

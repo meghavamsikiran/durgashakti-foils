@@ -65,6 +65,8 @@ public class Order {
     @Column(name = "shipping_address", columnDefinition = "jsonb")
     private Map<String, Object> shippingAddress;
 
+    // Accepted on input, never echoed back to clients.
+    @com.fasterxml.jackson.annotation.JsonProperty(value = "idempotency_key", access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     @Column(name = "idempotency_key", length = 255, unique = true)
     private String idempotencyKey;
 
@@ -74,6 +76,8 @@ public class Order {
     @Column(name = "razorpay_payment_id", length = 255)
     private String razorpayPaymentId;
 
+    // Payment signatures are verification material; never expose them in API responses.
+    @com.fasterxml.jackson.annotation.JsonProperty(value = "razorpay_signature", access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     @Column(name = "razorpay_signature", length = 255)
     private String razorpaySignature;
 

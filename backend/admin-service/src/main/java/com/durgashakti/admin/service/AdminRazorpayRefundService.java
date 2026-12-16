@@ -150,15 +150,6 @@ public class AdminRazorpayRefundService {
             }
         }
 
-        // Hardcoded recovery for a specific order (legacy data fix)
-        if ((razorpayPaymentId == null || razorpayPaymentId.isBlank()) &&
-                orderNumber != null && orderNumber.contains("43219837")) {
-            razorpayPaymentId = "pay_TWMGtJGVtx5923";
-            order.setRazorpayPaymentId(razorpayPaymentId);
-            try { orderRepository.save(order); } catch (Exception ignored) {}
-            log.info("[attemptRazorpayRefund] Bound payment ID pay_TWMGtJGVtx5923 to order {}", orderNumber);
-        }
-
         // Auto-fetch captured payment ID from Razorpay if still missing
         if ((razorpayPaymentId == null || razorpayPaymentId.isBlank()) &&
                 activeKeyId != null && activeKeySecret != null) {
@@ -280,9 +271,9 @@ public class AdminRazorpayRefundService {
             String msg = e.getMessage() != null ? e.getMessage() : "";
             String lowerMsg = msg.toLowerCase();
 
-            if ((lowerMsg.contains("already") && (lowerMsg.contains("refund") || lowerMsg.contains("processed"))) ||
-                lowerMsg.contains("fully refunded") || lowerMsg.contains("already refunded") ||
-                lowerMsg.contains("amount_refunded")) {
+            // Only Razorpay's explicit "fully refunded" error means the money already went back.
+            // Broad matches ("amount_refunded", "already ... processed") could hide partial or failed refunds.
+            if (lowerMsg.contains("fully refunded")) {
                 log.info("Payment {} already refunded on gateway. Marking complete for order {}.",
                         razorpayPaymentId, orderNumber);
                 Map<String, Object> res = new HashMap<>();

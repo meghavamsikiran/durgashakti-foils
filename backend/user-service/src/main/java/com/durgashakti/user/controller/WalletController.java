@@ -77,6 +77,34 @@ public class WalletController {
 
     // ── CUSTOMER WALLET ENDPOINTS ──
 
+    /** Upper bound for one admin credit or voucher; override with MAX_ADMIN_WALLET_CREDIT. */
+    private static double maxAdminCredit() {
+        try {
+            String v = System.getenv("MAX_ADMIN_WALLET_CREDIT");
+            return v != null && !v.isBlank() ? Double.parseDouble(v) : 5000.0;
+        } catch (NumberFormatException e) {
+            return 5000.0;
+        }
+    }
+
+    /** Wallet money movements by staff must be traceable in the audit log. */
+    private void writeWalletAudit(String action, String targetId, Authentication authentication, Map<String, Object> details) {
+        try {
+            String actorId = authentication != null && authentication.getPrincipal() != null ? String.valueOf(authentication.getPrincipal()) : null;
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(details);
+            jdbcTemplate.update(
+                    "INSERT INTO audit_logs (id, action, actor_id, target_type, target_id, metadata, created_at) VALUES (?, ?, ?, 'wallet', ?, CAST(? AS jsonb), NOW())",
+                    UUID.randomUUID(), action, actorId, targetId.length() > 250 ? targetId.substring(0, 250) : targetId, json);
+        } catch (Exception e) {
+            log.error("Failed to write wallet audit log for {}", action, e);
+        }
+    }
+
+    /** Only local development may credit top-ups without Razorpay verification. */
+    private static boolean unverifiedTopUpAllowed() {
+        return "true".equalsIgnoreCase(System.getenv("ALLOW_UNVERIFIED_WALLET_TOPUP"));
+    }
+
     @GetMapping("/user/wallet")
     public ResponseEntity<Map<String, Object>> getWallet(Authentication authentication) {
         UUID userId = UUID.fromString((String) authentication.getPrincipal());
@@ -99,9 +127,15 @@ public class WalletController {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", walletStatus.get("reason")));
         }
 
-        double amountVal = Double.parseDouble(body.getOrDefault("amount", 0).toString());
-        if (amountVal <= 0) {
+        double amountVal;
+        try {
+            amountVal = Double.parseDouble(body.getOrDefault("amount", 0).toString());
+        } catch (NumberFormatException e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Invalid top-up amount"));
+        }
+        // Razorpay's minimum charge is ₹1 (100 paise); smaller amounts used to fail with a 500.
+        if (amountVal < 1) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Minimum wallet top-up is ₹1"));
         }
 
         if (amountVal > 50000) {
@@ -122,8 +156,9 @@ public class WalletController {
                 orderRequest.put("amount", amountInPaise);
                 orderRequest.put("currency", "INR");
                 orderRequest.put("receipt", receipt);
-                orderRequest.put("notes", new org.json.JSONObject().put("user_id",
-                        authentication != null ? String.valueOf(authentication.getPrincipal()) : ""));
+                orderRequest.put("notes", new org.json.JSONObject()
+                        .put("user_id", authentication != null ? String.valueOf(authentication.getPrincipal()) : "")
+                        .put("purpose", "wallet_topup"));
 
                 com.razorpay.Order order = client.orders.create(orderRequest);
                 return ResponseEntity.ok(Map.of(
@@ -137,7 +172,11 @@ public class WalletController {
             }
         }
 
-        // Development/Test fallback when Razorpay credentials are not set
+        // Development/Test fallback when Razorpay credentials are not set. Never enabled implicitly:
+        // a missing secret in production must not open an unverified top-up path.
+        if (!unverifiedTopUpAllowed()) {
+            return ResponseEntity.status(503).body(Map.of("success", false, "error", "Wallet top-up is temporarily unavailable"));
+        }
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "razorpay_order_id", "order_test_" + System.currentTimeMillis(),
@@ -172,6 +211,13 @@ public class WalletController {
         // Signature Verification
         String razorpaySecret = System.getenv("RAZORPAY_KEY_SECRET");
         boolean isLiveRazorpay = razorpaySecret != null && !razorpaySecret.isBlank() && !razorpaySecret.startsWith("fake");
+
+        // Fail closed: without a real Razorpay secret the payment cannot be verified, so the
+        // request body amount must never be credited unless a developer explicitly opted in.
+        if (!isLiveRazorpay && !unverifiedTopUpAllowed()) {
+            log.error("Wallet top-up rejected for user {}: RAZORPAY_KEY_SECRET is not configured", userId);
+            return ResponseEntity.status(503).body(Map.of("success", false, "error", "Wallet top-up is temporarily unavailable"));
+        }
 
         if (isLiveRazorpay) {
             if (razorpayPaymentId == null || razorpayOrderId == null || razorpaySignature == null) {
@@ -377,7 +423,7 @@ public class WalletController {
 
     // ── SUPERADMIN WALLET & VOUCHER ENDPOINTS ──
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') and hasAuthority('manage_wallet')")
     @Transactional
     @PostMapping("/admin/wallet/credit")
     public ResponseEntity<Map<String, Object>> adminDirectCredit(@RequestBody Map<String, Object> body, Authentication authentication) {
@@ -388,11 +434,25 @@ public class WalletController {
             targetUserIds.add((String) body.get("userId"));
         }
 
-        double amountVal = Double.parseDouble(body.getOrDefault("amount", 0).toString());
+        double amountVal;
+        try {
+            amountVal = Double.parseDouble(body.getOrDefault("amount", 0).toString());
+        } catch (NumberFormatException e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Invalid amount"));
+        }
         String remark = (String) body.getOrDefault("remark", "Admin Credit");
 
         if (targetUserIds.isEmpty() || amountVal <= 0) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Invalid user ID(s) or amount"));
+        }
+        if (amountVal > maxAdminCredit()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "A single wallet credit cannot exceed ₹" + (long) maxAdminCredit()));
+        }
+        if (targetUserIds.size() > 50) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Credit at most 50 customers per request"));
+        }
+        if (remark == null || remark.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "A reason is required for wallet credits"));
         }
 
         BigDecimal amount = BigDecimal.valueOf(amountVal);
@@ -419,13 +479,16 @@ public class WalletController {
             walletTransactionRepository.save(tx);
         }
 
+        writeWalletAudit("WALLET_ADMIN_CREDIT", String.join(",", targetUserIds), authentication,
+                Map.of("amount", amountVal, "customers", targetUserIds.size(), "remark", remark, "reference", refPrefix));
+
         return ResponseEntity.ok(Map.of(
                 "success", true,
                 "message", "Credited ₹" + amountVal + " to " + targetUserIds.size() + " customer(s) successfully!"
         ));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') and hasAuthority('manage_wallet')")
     @Transactional
     @PostMapping("/admin/wallet/vouchers")
     public ResponseEntity<Map<String, Object>> createVoucher(@RequestBody Map<String, Object> body, Authentication authentication) {
@@ -445,6 +508,9 @@ public class WalletController {
 
         if (baseCode == null || baseCode.isBlank() || amountVal <= 0) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "error", "Code and positive amount are required"));
+        }
+        if (amountVal > maxAdminCredit()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "error", "A voucher cannot exceed ₹" + (long) maxAdminCredit()));
         }
 
         baseCode = baseCode.trim().toUpperCase();
@@ -499,10 +565,12 @@ public class WalletController {
             }
         }
 
+        writeWalletAudit("WALLET_VOUCHER_ISSUED", baseCode, authentication,
+                Map.of("amount", amountVal, "count", createdVouchers.size(), "assigned_users", assignedUserIds.size()));
         return ResponseEntity.ok(Map.of("success", true, "vouchers", createdVouchers, "message", "Generated " + createdVouchers.size() + " voucher(s)"));
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') and (hasAuthority('manage_wallet') or hasAuthority('view_wallet_audit'))")
     @GetMapping("/admin/wallet/vouchers")
     public ResponseEntity<List<WalletVoucher>> getAllVouchers() {
         List<WalletVoucher> list = walletVoucherRepository.findAllByOrderByCreatedAtDesc();
@@ -514,7 +582,7 @@ public class WalletController {
         return ResponseEntity.ok(list);
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SUPER_ADMIN') and (hasAuthority('manage_wallet') or hasAuthority('view_wallet_audit'))")
     @GetMapping("/admin/wallet/transactions")
     public ResponseEntity<List<WalletTransaction>> getAllWalletTransactions() {
         return ResponseEntity.ok(walletTransactionRepository.findAllByOrderByCreatedAtDesc());

@@ -175,7 +175,21 @@ const ProductCard = ({ product }) => {
         whileHover={{ y: -4 }}
         transition={{ duration: 0.2 }}
         className="group relative overflow-hidden bg-white dark:bg-[#070b09] border border-slate-200/80 dark:border-[#1f2e26] rounded-2xl hover:shadow-md hover:border-slate-300 dark:hover:border-[#26d968]/40 transition-all duration-300 cursor-pointer flex flex-col h-full"
-        onClick={() => navigate(`/product/${product.id}`)}
+        role="link"
+        tabIndex={0}
+        aria-label={`View ${product.name}`}
+        onClick={(e) => {
+          // Ctrl/Cmd/middle-click opens the product in a new tab, like a normal link.
+          if (e.metaKey || e.ctrlKey) { window.open(`/product/${product.id}`, '_blank', 'noopener'); return; }
+          navigate(`/product/${product.id}`);
+        }}
+        onAuxClick={(e) => { if (e.button === 1) window.open(`/product/${product.id}`, '_blank', 'noopener'); }}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            navigate(`/product/${product.id}`);
+          }
+        }}
         data-testid={`product-card-${product.id}`}
       >
         <div className="aspect-square overflow-hidden bg-slate-50 dark:bg-[#0c1310] relative">

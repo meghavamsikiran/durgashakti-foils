@@ -92,10 +92,9 @@ const Shop = () => {
     }
   }, [products, hasInitializedMaxPrice, computedMaxPrice]);
 
+  // Number of products the filter would show (it used to sum review counts instead).
   const getRatingCount = (minRating) => {
-    return products
-      .filter(p => Number(p.rating_average || 0) >= minRating)
-      .reduce((sum, p) => sum + Number(p.review_count || 0), 0);
+    return products.filter(p => Number(p.rating_average || 0) >= minRating).length;
   };
 
   const fetchProducts = useCallback(async () => {
@@ -174,6 +173,8 @@ const Shop = () => {
         const price = getProductPricing(p).displayPrice;
         return price >= 500 && price <= 1000;
       });
+    } else if (priceFilter === 'over1000') {
+      filtered = filtered.filter(p => getProductPricing(p).displayPrice > 1000);
     }
 
     // Slider filter
@@ -341,7 +342,8 @@ const Shop = () => {
                       { value: 'all', label: 'All' },
                       { value: '0to250', label: '₹0 - ₹250' },
                       { value: '250to500', label: '₹250 - ₹500' },
-                      { value: '500to1000', label: '₹500 - ₹1000' }
+                      { value: '500to1000', label: '₹500 - ₹1000' },
+                      { value: 'over1000', label: 'Above ₹1000' }
                     ].map(option => {
                       return (
                         <label key={option.value} className="flex items-center gap-2 text-[11px] font-bold text-slate-300 cursor-pointer select-none">
@@ -356,6 +358,7 @@ const Shop = () => {
                               if (option.value === '0to250') setMaxPrice(250);
                               else if (option.value === '250to500') setMaxPrice(500);
                               else if (option.value === '500to1000') setMaxPrice(1000);
+                              else if (option.value === 'over1000') setMaxPrice(computedMaxPrice);
                               else if (option.value === 'all') setMaxPrice(computedMaxPrice);
                             }}
                             className="w-3.5 h-3.5 accent-[#25D958]"

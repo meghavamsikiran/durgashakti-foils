@@ -224,7 +224,7 @@ const CategoriesPage = () => {
           <div className="px-8 py-6 bg-slate-50/50 border-b border-slate-200 flex items-center justify-between">
             <h3 className="font-bold text-slate-800">Categories List</h3>
             <span className="text-[10px] font-black uppercase tracking-widest text-slate-500 bg-white px-3 py-1 rounded-full border">
-              {categories.length} Category{categories.length !== 1 ? 'ies' : ''}
+              {categories.length} {categories.length === 1 ? 'Category' : 'Categories'}
             </span>
           </div>
 
@@ -324,6 +324,8 @@ const CategoriesPage = () => {
                                 setEditingDiscountEnabled(cat.global_discount_enabled || false);
                                 setEditingDiscountPercent(cat.global_discount_percent || 0);
                               }} 
+                              aria-label={`Edit ${cat.name}`}
+                              title="Edit category"
                               className="h-8 w-8 p-0 rounded-lg hover:bg-primary/10 hover:text-primary"
                             >
                               <Edit className="w-4 h-4" />
@@ -332,6 +334,8 @@ const CategoriesPage = () => {
                               variant="ghost" 
                               size="sm" 
                               onClick={() => handleDelete(cat.id)} 
+                              aria-label={`Delete ${cat.name}`}
+                              title="Delete category"
                               className="h-8 w-8 p-0 rounded-lg hover:bg-rose-50 hover:text-rose-600 text-rose-500"
                             >
                               <Trash2 className="w-4 h-4" />

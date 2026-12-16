@@ -131,11 +131,24 @@ public class AdminOrderController {
     }
 
     @PutMapping("/orders/{orderId}/status")
-    @PreAuthorize("hasAuthority('view_orders')")
+    @PreAuthorize("hasAuthority('update_order_status') or hasAuthority('cancel_orders')")
     public ResponseEntity<Order> updateOrderStatus(
             @PathVariable("orderId") UUID orderId,
-            @RequestBody Map<String, String> payload) {
+            @RequestBody Map<String, String> payload,
+            org.springframework.security.core.Authentication authentication) {
         String status = payload.get("status");
+        if (status == null || status.isBlank()) {
+            throw new com.durgashakti.common.exception.ApiException(HttpStatus.BAD_REQUEST, "Status is required");
+        }
+        boolean isCancel = "cancelled".equalsIgnoreCase(status.trim());
+        String needed = isCancel ? "cancel_orders" : "update_order_status";
+        boolean allowed = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> needed.equals(a.getAuthority()));
+        if (!allowed) {
+            throw new org.springframework.security.access.AccessDeniedException("Missing permission: " + needed);
+        }
+        // Message typed by the admin for the customer (cancel dialog etc.) is kept on the order.
+        adminOrderService.setAdminMessage(orderId, payload.get("admin_message"));
         String carrier = payload.get("carrier");
         String trackingNumber = payload.get("tracking_number");
         String expectedDeliveryDate = payload.get("expected_delivery_date");
@@ -319,12 +332,21 @@ public class AdminOrderController {
 
     @GetMapping("/gstr1/export")
     @PreAuthorize("hasAuthority('view_gst_reports')")
-    public ResponseEntity<byte[]> exportGstReport() throws IOException {
-        byte[] excelBytes = gstService.exportGstReport();
+    public ResponseEntity<byte[]> exportGstReport(
+            @RequestParam(value = "filter_type", defaultValue = "month") String filterType,
+            @RequestParam(value = "day", required = false) String day,
+            @RequestParam(value = "month", required = false) String month,
+            @RequestParam(value = "year", required = false) String year,
+            @RequestParam(value = "start_date", required = false) String startDate,
+            @RequestParam(value = "end_date", required = false) String endDate,
+            @RequestParam(value = "format", defaultValue = "excel") String format) throws IOException {
+        OffsetDateTime[] period = com.durgashakti.admin.service.GstServiceImpl.resolvePeriod(filterType, day, month, year, startDate, endDate);
+        byte[] bytes = gstService.exportGstReport(period[0], period[1], format);
+        boolean csv = "csv".equalsIgnoreCase(format);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=gstr1_report.xlsx")
-                .contentType(MediaType.APPLICATION_OCTET_STREAM)
-                .body(excelBytes);
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=gstr1_report." + (csv ? "csv" : "xlsx"))
+                .contentType(csv ? MediaType.parseMediaType("text/csv; charset=utf-8") : MediaType.APPLICATION_OCTET_STREAM)
+                .body(bytes);
     }
 
     @GetMapping("/payments")
@@ -444,42 +466,22 @@ public class AdminOrderController {
             @RequestParam(value = "limit", defaultValue = "50") int limit,
             @RequestParam(value = "search", required = false) String search) {
 
-        List<AuditLog> allLogs = auditLogRepository.findAll();
-        List<User> allUsers = userRepository.findByRoleIn(List.of("admin", "SUPER_ADMIN", "customer"));
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        int safePage = Math.max(1, page);
+        String term = (search != null && !search.trim().isEmpty()) ? "%" + search.trim().toLowerCase() + "%" : null;
+        org.springframework.data.domain.PageRequest pageable = org.springframework.data.domain.PageRequest.of(safePage - 1, safeLimit,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        org.springframework.data.domain.Page<AuditLog> pageResult = term == null
+                ? auditLogRepository.findAll(pageable)
+                : auditLogRepository.search(term, pageable);
+        int total = (int) pageResult.getTotalElements();
+        List<AuditLog> paginated = pageResult.getContent();
+
+        List<User> allUsers = userRepository.findByRoleIn(List.of("admin", "ADMIN", "SUPER_ADMIN", "customer"));
         Map<String, User> userMap = new HashMap<>();
         for (User u : allUsers) {
             if (u.getId() != null) userMap.put(u.getId().toString(), u);
             if (u.getEmail() != null) userMap.put(u.getEmail().toLowerCase().trim(), u);
-        }
-
-        List<AuditLog> filtered = allLogs.stream()
-                .filter(log -> {
-                    if (search != null && !search.trim().isEmpty()) {
-                        String term = search.toLowerCase().trim();
-                        boolean matchAction = log.getAction() != null && log.getAction().toLowerCase().contains(term);
-                        boolean matchActor = log.getActorId() != null && log.getActorId().toLowerCase().contains(term);
-                        boolean matchTarget = log.getTargetId() != null && log.getTargetId().toLowerCase().contains(term);
-                        boolean matchType = log.getTargetType() != null && log.getTargetType().toLowerCase().contains(term);
-                        if (!matchAction && !matchActor && !matchTarget && !matchType) {
-                            return false;
-                        }
-                    }
-                    return true;
-                })
-                .sorted((a, b) -> {
-                    if (a.getCreatedAt() == null) return 1;
-                    if (b.getCreatedAt() == null) return -1;
-                    return b.getCreatedAt().compareTo(a.getCreatedAt());
-                })
-                .collect(Collectors.toList());
-
-        int total = filtered.size();
-        int fromIndex = (page - 1) * limit;
-        List<AuditLog> paginated;
-        if (fromIndex >= total) {
-            paginated = Collections.emptyList();
-        } else {
-            paginated = filtered.subList(fromIndex, Math.min(fromIndex + limit, total));
         }
 
         List<Map<String, Object>> items = new ArrayList<>();

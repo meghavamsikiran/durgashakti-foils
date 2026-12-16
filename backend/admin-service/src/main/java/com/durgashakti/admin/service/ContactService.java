@@ -9,4 +9,8 @@ public interface ContactService {
     List<Contact> listInquiries();
     Contact replyToInquiry(UUID id, String replyBody);
     List<Contact> getMyContactsByEmail(String email);
+    Contact appendReply(UUID id, String author, String text, List<String> attachmentUrls);
+    Contact updateStatus(UUID id, String status);
+    Contact customerReply(UUID id, String customerEmail, String text, List<String> attachmentUrls);
+    Contact customerReopen(UUID id, String customerEmail);
 }

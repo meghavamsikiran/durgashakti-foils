@@ -179,12 +179,12 @@ const ProductDetail = () => {
           </div>
           <h1 className="text-3xl font-black tracking-tight text-slate-900">Product unavailable</h1>
           <p className="mt-3 text-sm font-medium leading-relaxed text-slate-500">
-            This item is no longer visible in the shop. Your order details remain available from the order page.
+            This product is not available right now. It may have been removed or the link may be incorrect.
           </p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Button variant="outline" onClick={() => navigate(-1)} className="rounded-xl">
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Order
+              Go Back
             </Button>
             <Button onClick={() => navigate('/shop')} className="rounded-xl bg-primary text-white hover:bg-emerald-hover">
               Browse Shop
@@ -313,6 +313,8 @@ const ProductDetail = () => {
                 <button
                   onClick={handleToggleWishlist}
                   disabled={wishlisting}
+                  aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                  aria-pressed={isWishlisted}
                   className={`absolute top-4 left-4 p-2.5 rounded-full backdrop-blur-md transition-all shadow-md z-10 
                     ${isWishlisted 
                       ? 'bg-rose-500 text-white shadow-rose-200' 
@@ -478,6 +480,7 @@ const ProductDetail = () => {
                         disabled={quantity <= 0}
                         className="w-12 h-12 p-0 rounded-lg flex items-center justify-center border border-border-subtle bg-white text-slate-700 hover:border-primary"
                         data-testid="decrease-quantity"
+                        aria-label={quantity <= 1 ? 'Remove from cart' : 'Decrease quantity'}
                       >
                         {quantity <= 1 ? <Trash2 className="w-4 h-4 text-slate-400" /> : <Minus className="w-4 h-4" />}
                       </Button>
@@ -492,6 +495,7 @@ const ProductDetail = () => {
                         disabled={quantity >= Number(product.stock_quantity)}
                         className="w-12 h-12 p-0 rounded-lg flex items-center justify-center border border-border-subtle bg-white text-slate-700 hover:border-primary"
                         data-testid="increase-quantity"
+                        aria-label="Increase quantity"
                       >
                         <Plus className="w-4 h-4" />
                       </Button>
@@ -536,6 +540,8 @@ const ProductDetail = () => {
                       variant="outline"
                       onClick={handleToggleWishlist}
                       disabled={wishlisting}
+                      aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                      aria-pressed={isWishlisted}
                       className={`w-[52px] h-[52px] p-0 rounded-lg flex items-center justify-center border transition-all cursor-pointer ${isWishlisted ? 'border-rose-500 text-rose-500 bg-rose-50' : 'border-border-subtle text-slate-400 hover:text-rose-500 hover:border-rose-300'}`}
                     >
                       <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-current' : ''} ${wishlisting ? 'animate-pulse' : ''}`} />

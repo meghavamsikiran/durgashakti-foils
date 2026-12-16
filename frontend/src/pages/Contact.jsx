@@ -27,7 +27,7 @@ const Contact = () => {
     const cp = cachedResponse?.data?.company_profile || {};
     return {
       companyName: cp.companyName || 'Durga Shakti Foils',
-      companyPhone: cp.companyPhone || '+91 83675 42954',
+      companyPhone: cp.companyPhone || '+91 99014 52954',
       companyEmail: cp.companyEmail || '',
       companyAddress: cp.companyAddress || 'Shop No. 1, Plot No. 54, Road No. 1, Maruthi Nagar, Mallampet, Hyderabad, Telangana 500090',
       googleMapsLink: cp.googleMapsLink || 'https://maps.app.goo.gl/FMk4dnhXvGeTrRFM6'
@@ -67,7 +67,7 @@ const Contact = () => {
           const cp = data.company_profile;
           setProfile({
             companyName: cp.companyName || 'Durga Shakti Foils',
-            companyPhone: cp.companyPhone || '+91 83675 42954',
+            companyPhone: cp.companyPhone || '+91 99014 52954',
             companyEmail: cp.companyEmail || '',
             companyAddress: cp.companyAddress || 'Shop No. 1, Plot No. 54, Road No. 1, Maruthi Nagar, Mallampet, Hyderabad, Telangana 500090',
             googleMapsLink: cp.googleMapsLink || 'https://maps.app.goo.gl/FMk4dnhXvGeTrRFM6'
@@ -85,7 +85,7 @@ const Contact = () => {
           const cp = response.data.company_profile;
           setProfile({
             companyName: cp.companyName || 'Durga Shakti Foils',
-            companyPhone: cp.companyPhone || '+91 83675 42954',
+            companyPhone: cp.companyPhone || '+91 99014 52954',
             companyEmail: cp.companyEmail || '',
             companyAddress: cp.companyAddress || 'Shop No. 1, Plot No. 54, Road No. 1, Maruthi Nagar, Mallampet, Hyderabad, Telangana 500090',
             googleMapsLink: cp.googleMapsLink || 'https://maps.app.goo.gl/FMk4dnhXvGeTrRFM6'
@@ -148,6 +148,10 @@ const Contact = () => {
       toast.error('You must accept the Terms of Service to submit.');
       return;
     }
+    if (!formData.name.trim() || !formData.message.trim()) {
+      toast.error('Please enter your name and a message.');
+      return;
+    }
     const cleanPhone = formData.phone ? formData.phone.replace(/\D/g, '') : '';
     if (!cleanPhone) {
       toast.error("Phone number is required");
@@ -166,6 +170,8 @@ const Contact = () => {
       setSubmitting(true);
       const payload = {
         ...formData,
+        name: formData.name.trim(),
+        message: formData.message.trim(),
         phone: cleanPhone,
         attachment_urls: uploadedUrls
       };
@@ -231,7 +237,7 @@ const Contact = () => {
               variants={fadeInUp} 
               className="text-sm md:text-base text-slate-400 font-medium mt-1.5 font-sans"
             >
-              Reach out and we will assist you immediately.
+              Reach out and our team will get back to you within 2-3 business days.
             </motion.p>
           </motion.div>
         </div>
@@ -492,7 +498,7 @@ const Contact = () => {
               
               <div className="mt-8 pt-6 border-t border-[#26322B] flex items-center gap-2 text-slate-500 font-mono w-full justify-start">
                 <Shield className="w-4 h-4 text-[#25D958]/55" />
-                <span className="text-[9px] font-bold uppercase tracking-widest text-left">Secure end-to-end processing</span>
+                <span className="text-[9px] font-bold uppercase tracking-widest text-left">Secure processing</span>
               </div>
             </div>
 
@@ -522,7 +528,7 @@ const Contact = () => {
               <p>These terms and conditions outline the rules and regulations for the use of Durga Shakti Foils' Website and Services.</p>
               
               <h4 className={`font-bold uppercase tracking-wider text-[10px] mt-4 ${isDark ? 'text-white' : 'text-slate-800'}`}>1. Privacy Policy</h4>
-              <p>Your privacy is extremely important to us. Any customer details, including Name, Email, and Phone Number submitted through our contact form, are strictly used for answering inquiry purposes and processed under safe end-to-end encryption.</p>
+              <p>Your privacy is extremely important to us. Any customer details, including Name, Email, and Phone Number submitted through our contact form, are strictly used for answering inquiry purposes and are sent over an encrypted (HTTPS) connection.</p>
               
               <h4 className={`font-bold uppercase tracking-wider text-[10px] mt-4 ${isDark ? 'text-white' : 'text-slate-800'}`}>2. Manufacturing & Quality Standard</h4>
               <p>All aluminum foils manufactured by Durga Shakti Foils are ISO 9001:2015 certified, conforming to high-grade packaging food safety and commercial-grade thickness standards.</p>

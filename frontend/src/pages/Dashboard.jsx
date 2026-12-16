@@ -18,6 +18,16 @@ import TransactionsTab from './dashboard/components/TransactionsTab';
 import TicketsTab from './dashboard/components/TicketsTab';
 import WalletTab from './dashboard/components/WalletTab';
 
+// Support legacy links such as /dashboard?tab=wallet (used by the footer and emails).
+const DASHBOARD_TABS = { orders: 'orders', wallet: 'wallet', payments: 'transactions', transactions: 'transactions',
+  wishlist: 'wishlist', addresses: 'addresses', tickets: 'tickets', support: 'tickets', profile: 'settings', settings: 'settings' };
+const DashboardIndexRedirect = () => {
+  const location = useLocation();
+  const tab = new URLSearchParams(location.search).get('tab');
+  return <Navigate to={DASHBOARD_TABS[(tab || '').toLowerCase()] || 'orders'} replace />;
+};
+
+
 const Dashboard = () => {
   const { user, loading: authLoading, logout } = useAuth();
   const navigate = useNavigate();
@@ -122,7 +132,7 @@ const Dashboard = () => {
             onMenuClick={() => setSidebarOpen(true)}
           />
             <Routes>
-              <Route path="/" element={<Navigate to="orders" replace />} />
+              <Route path="/" element={<DashboardIndexRedirect />} />
               <Route path="orders" element={<OrdersTabWrapper />} />
               <Route path="wallet" element={<WalletTab />} />
               <Route path="transactions" element={<TransactionsTabWrapper />} />

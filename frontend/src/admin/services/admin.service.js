@@ -1,5 +1,17 @@
 import apiClient from '../../services/core/apiClient';
 
+const canViewAnalyticsSummary = () => {
+  try {
+    const u = JSON.parse(localStorage.getItem('user') || '{}');
+    if (String(u.role || '').toUpperCase() === 'SUPER_ADMIN') return true;
+    const p = u.permissions || {};
+    return p.view_analytics === true || p.view_dashboard === true;
+  } catch {
+    return false;
+  }
+};
+
+
 const cachedGet = (url, options) => apiClient.cachedGet(url, options);
 const invalidateCache = (urlPrefix) => apiClient.invalidateCache(urlPrefix);
 
@@ -13,7 +25,11 @@ const adminService = {
   getCached: (url, params) => apiClient.getCachedDataSync(url, params),
 
   // Dashboard
-  getDashboardMetrics: (timeframe, params = {}) => apiClient.get('/admin/analytics/summary', { params: { timeframe, ...params } }),
+  // Admins without analytics/dashboard permission get an empty result instead of a server error toast.
+  getDashboardMetrics: (timeframe, params = {}) => {
+    if (!canViewAnalyticsSummary()) return Promise.resolve({ data: null });
+    return apiClient.get('/admin/analytics/summary', { params: { timeframe, ...params }, silent: true });
+  },
 
   // Products
   getProducts: (params) => cachedGet('/admin/products', { params }),
@@ -66,7 +82,8 @@ const adminService = {
       units_sold: Number(product.units_sold || 0),
       low_stock_threshold: Number(product.low_stock_threshold || 20),
       in_stock: product.in_stock,
-      price: product.price,
+      price: product.discount_price != null && Number(product.discount_price) > 0 ? product.discount_price : product.price,
+      mrp: product.price,
       image_url: product.image_url,
       category: product.category,
       is_active: product.is_active,

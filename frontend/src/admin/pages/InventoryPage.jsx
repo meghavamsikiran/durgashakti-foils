@@ -30,7 +30,8 @@ const InventoryPage = () => {
       units_sold: Number(product.units_sold || 0),
       low_stock_threshold: Number(product.low_stock_threshold || 20),
       in_stock: product.in_stock,
-      price: product.price,
+      price: product.discount_price != null && Number(product.discount_price) > 0 ? product.discount_price : product.price,
+      mrp: product.price,
       image_url: product.image_url,
       category: product.category,
     }));
@@ -105,7 +106,8 @@ const InventoryPage = () => {
         units_sold: Number(product.units_sold || 0),
         low_stock_threshold: Number(product.low_stock_threshold || 20),
         in_stock: product.in_stock,
-        price: product.price,
+        price: product.discount_price != null && Number(product.discount_price) > 0 ? product.discount_price : product.price,
+      mrp: product.price,
         image_url: product.image_url,
         category: product.category,
       }));
@@ -393,6 +395,9 @@ const InventoryPage = () => {
                   </td>
                   <td className="px-8 py-6 text-center">
                     <div className="text-sm font-black text-slate-800">₹{row.price?.toLocaleString()}</div>
+                    {row.mrp != null && Number(row.mrp) !== Number(row.price) && (
+                      <div className="text-[10px] font-bold text-slate-400 line-through">₹{Number(row.mrp).toLocaleString()}</div>
+                    )}
                   </td>
                   <td className="px-8 py-6 text-center">
                     <div className={`text-sm font-black ${

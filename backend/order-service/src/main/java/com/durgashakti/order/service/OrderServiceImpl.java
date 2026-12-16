@@ -515,10 +515,8 @@ public class OrderServiceImpl implements OrderService {
         String pMethod = (order.getPaymentMethod() != null ? order.getPaymentMethod() : "").toLowerCase();
         String pStatus = (order.getPaymentStatus() != null ? order.getPaymentStatus() : "").toLowerCase();
         if ("wallet".equals(pMethod) || "dsf_wallet".equals(pMethod) || pStatus.contains("wallet")) {
-            Map<String, Object> wStatus = checkWalletReturnsEnabled();
-            if (Boolean.FALSE.equals(wStatus.get("enabled"))) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, String.valueOf(wStatus.get("reason")));
-            }
+            // The "wallet refunds disabled" setting applies to returns of delivered goods only.
+            // Cancelling an order that was never fulfilled must always give the wallet money back.
             BigDecimal refundAmt = BigDecimal.ZERO;
             try {
                 List<Map<String, Object>> txRows = jdbcTemplate.queryForList(
@@ -535,7 +533,13 @@ public class OrderServiceImpl implements OrderService {
                     refundAmt = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
                 }
             }
-            if (refundAmt.compareTo(BigDecimal.ZERO) > 0) {
+            Integer alreadyRefunded = 0;
+            try {
+                alreadyRefunded = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM wallet_transactions WHERE reference_id = ? AND type = 'CREDIT' AND source = 'ORDER_REFUND'",
+                    Integer.class, order.getOrderNumber());
+            } catch (Exception ignored) {}
+            if (refundAmt.compareTo(BigDecimal.ZERO) > 0 && (alreadyRefunded == null || alreadyRefunded == 0)) {
                 try {
                     jdbcTemplate.update(
                         "INSERT INTO wallets (id, user_id, balance, created_at, updated_at) " +
@@ -626,6 +630,42 @@ public class OrderServiceImpl implements OrderService {
         return order;
     }
 
+    /**
+     * Server-side fallback for wallet top-ups: credits the wallet from a verified Razorpay webhook when the
+     * customer's tab closed before /user/wallet/topup ran. Idempotent on the Razorpay payment id, which is
+     * the same reference the browser path uses, so a payment is never credited twice.
+     */
+    private void creditWalletTopUpFromWebhook(JSONObject entity) {
+        try {
+            JSONObject notes = entity.optJSONObject("notes");
+            if (notes == null || !"wallet_topup".equals(notes.optString("purpose"))) return;
+            String userIdStr = notes.optString("user_id", "");
+            String paymentId = entity.optString("id", "");
+            String rzpOrderId = entity.optString("order_id", "");
+            long amountPaise = entity.optLong("amount", 0);
+            if (userIdStr.isBlank() || paymentId.isBlank() || amountPaise <= 0) return;
+            UUID userId = UUID.fromString(userIdStr);
+            BigDecimal amount = BigDecimal.valueOf(amountPaise).movePointLeft(2);
+
+            jdbcTemplate.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> null, "wallet_topup:" + paymentId);
+            Integer existing = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM wallet_transactions WHERE reference_id = ?", Integer.class, paymentId);
+            if (existing != null && existing > 0) return;
+
+            jdbcTemplate.update(
+                    "INSERT INTO wallets (id, user_id, balance, created_at, updated_at) VALUES (gen_random_uuid(), ?, ?, NOW(), NOW()) " +
+                    "ON CONFLICT (user_id) DO UPDATE SET balance = wallets.balance + EXCLUDED.balance, updated_at = NOW()",
+                    userId, amount);
+            jdbcTemplate.update(
+                    "INSERT INTO wallet_transactions (id, user_id, amount, type, source, reference_id, description, status, created_at) " +
+                    "VALUES (gen_random_uuid(), ?, ?, 'CREDIT', 'TOPUP', ?, ?, 'SUCCESS', NOW())",
+                    userId, amount, paymentId, "Wallet top-up via Razorpay (" + rzpOrderId + ") - confirmed by webhook");
+            log.info("[Webhook] Credited wallet top-up of ₹{} for user {} (payment {})", amount, userId, paymentId);
+        } catch (Exception e) {
+            log.error("[Webhook] Failed to credit wallet top-up from webhook", e);
+        }
+    }
+
     @Override
     public void processRazorpayWebhook(String eventBody, String signature) {
         boolean valid = paymentService.verifyWebhookSignature(eventBody, signature);
@@ -670,6 +710,10 @@ public class OrderServiceImpl implements OrderService {
                             Order order = orderRepository.findByRazorpayOrderIdWithLock(rzpOrderId)
                                     .orElse(null);
                             
+                            if (order == null && "captured".equalsIgnoreCase(status)) {
+                                // Not a shop order: may be a wallet top-up whose browser callback never arrived.
+                                creditWalletTopUpFromWebhook(entity);
+                            }
                             if (order != null) {
                                 String payStatus = order.getPaymentStatus() != null ? order.getPaymentStatus().toLowerCase() : "";
                                 boolean isPaid = "paid".equals(payStatus) || "completed".equals(payStatus);
@@ -1102,12 +1146,16 @@ public class OrderServiceImpl implements OrderService {
         }
 
         // Return window checking (3 days)
-        OffsetDateTime deliveredDate = order.getDeliveredAt() != null ? order.getDeliveredAt() : order.getUpdatedAt();
+        // Never fall back to updated_at: any later edit would reopen the window. Older orders without
+        // delivered_at use the shipment date, then the order date (both earlier, so the window stays closed).
+        OffsetDateTime deliveredDate = order.getDeliveredAt() != null ? order.getDeliveredAt()
+                : (order.getShipmentDate() != null ? order.getShipmentDate() : order.getCreatedAt());
         if (deliveredDate != null) {
             java.time.ZoneId istZone = java.time.ZoneId.of("Asia/Kolkata");
             OffsetDateTime nowIst = OffsetDateTime.now(istZone);
             OffsetDateTime deliveredIst = deliveredDate.atZoneSameInstant(istZone).toOffsetDateTime();
-            OffsetDateTime cutoff = deliveredIst.plusDays(3).truncatedTo(ChronoUnit.DAYS);
+            // Policy: "within 3 days of receiving delivery" -> open until the end of the 3rd day after delivery (IST).
+            OffsetDateTime cutoff = deliveredIst.truncatedTo(ChronoUnit.DAYS).plusDays(4);
             if (nowIst.isAfter(cutoff)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "Return window has closed.");
             }
@@ -1178,6 +1226,12 @@ public class OrderServiceImpl implements OrderService {
                 }
 
                 item.put("return_type", returnType);
+                Object existingReturn = item.get("return_status");
+                if (existingReturn != null && !"NONE".equalsIgnoreCase(String.valueOf(existingReturn))
+                        && !"null".equalsIgnoreCase(String.valueOf(existingReturn))) {
+                    // A second submission would overwrite the first request and re-send emails.
+                    throw new ApiException(HttpStatus.CONFLICT, "A return has already been requested for " + item.get("product_name"));
+                }
                 String statusVal = "exchange".equalsIgnoreCase(returnType) ? "EXCHANGE_REQUESTED" : "RETURN_REQUESTED";
                 item.put("return_status", statusVal);
                 item.put("returned_quantity", retQty);

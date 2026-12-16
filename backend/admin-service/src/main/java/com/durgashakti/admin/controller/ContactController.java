@@ -86,12 +86,49 @@ public class ContactController {
     }
 
     @PostMapping("/admin/contacts/{id}/reply")
-    @PreAuthorize("hasAuthority('view_inquiries')")
+    @PreAuthorize("hasAuthority('reply_inquiry') or hasAuthority('view_inquiries')")
     public ResponseEntity<Contact> replyToInquiry(
             @PathVariable("id") UUID id,
-            @RequestBody Map<String, String> payload) {
-        String reply = payload.get("reply");
-        return ResponseEntity.ok(contactService.replyToInquiry(id, reply));
+            @RequestBody Map<String, Object> payload) {
+        // The admin page sends reply_message + image_urls; older clients sent "reply".
+        Object text = payload.containsKey("reply_message") ? payload.get("reply_message") : payload.get("reply");
+        return ResponseEntity.ok(contactService.appendReply(id, "Admin", text != null ? text.toString() : null,
+                stringList(payload.get("image_urls"))));
+    }
+
+    @PutMapping("/admin/contacts/{id}/status")
+    @PreAuthorize("hasAuthority('update_inquiry_status') or hasAuthority('view_inquiries')")
+    public ResponseEntity<Contact> updateInquiryStatus(@PathVariable("id") UUID id, @RequestBody Map<String, Object> payload) {
+        Object status = payload.get("status");
+        return ResponseEntity.ok(contactService.updateStatus(id, status != null ? status.toString() : null));
+    }
+
+    @PostMapping("/contacts/{id}/reply")
+    public ResponseEntity<Contact> customerReply(@PathVariable("id") UUID id, @RequestBody Map<String, Object> payload,
+                                                 org.springframework.security.core.Authentication authentication) {
+        Object text = payload.get("reply_message");
+        return ResponseEntity.ok(contactService.customerReply(id, emailOf(authentication),
+                text != null ? text.toString() : null, stringList(payload.get("attachment_urls"))));
+    }
+
+    @PostMapping("/contacts/{id}/reopen")
+    public ResponseEntity<Contact> customerReopen(@PathVariable("id") UUID id,
+                                                  org.springframework.security.core.Authentication authentication) {
+        return ResponseEntity.ok(contactService.customerReopen(id, emailOf(authentication)));
+    }
+
+    private String emailOf(org.springframework.security.core.Authentication authentication) {
+        if (authentication == null || authentication.getCredentials() == null) {
+            throw new com.durgashakti.common.exception.ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED, "Please sign in");
+        }
+        io.jsonwebtoken.Claims claims = jwtUtil.parseToken((String) authentication.getCredentials());
+        return claims.get("email", String.class);
+    }
+
+    private static List<String> stringList(Object raw) {
+        if (!(raw instanceof List<?> list)) return List.of();
+        return list.stream().filter(java.util.Objects::nonNull).map(Object::toString)
+                .filter(u -> u.startsWith("https://")).limit(3).toList();
     }
 
     @GetMapping("/contacts/my")

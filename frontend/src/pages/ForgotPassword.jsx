@@ -54,7 +54,7 @@ const ForgotPassword = () => {
     setLoading(true);
     try {
       await authService.forgotPassword(email);
-      toast.success('OTP sent to your email');
+      toast.success('If an account exists for this email, a recovery code has been sent.');
       setStep(2);
       setResendTimer(60); // Start 60s countdown
     } catch (err) {

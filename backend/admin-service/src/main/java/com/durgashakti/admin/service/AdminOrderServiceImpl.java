@@ -162,10 +162,25 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     public Order updateOrderStatus(UUID orderId, String status) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
-        order.setOrderStatus(status);
+        if (status == null || status.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Status is required");
+        }
+        // Store one canonical, lower-case form ("PACKAGING" / "Out for delivery" -> "packaging" / "out_for_delivery")
+        // so every case-sensitive check in the apps and the analytics agree.
+        String statusLower = status.trim().toLowerCase(java.util.Locale.ROOT).replace(' ', '_');
+        String previousStatus = order.getOrderStatus() != null ? order.getOrderStatus().trim().toLowerCase(java.util.Locale.ROOT) : "";
+        if ("cancelled".equals(statusLower) && "cancelled".equals(previousStatus)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Order is already cancelled.");
+        }
+        if ("cancelled".equals(statusLower) && java.util.Set.of("shipped", "in_transit", "out_for_delivery", "delivered", "refunded").contains(previousStatus)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Order in " + previousStatus + " status cannot be cancelled; use the return flow instead.");
+        }
+        order.setOrderStatus(statusLower);
         order.setUpdatedAt(OffsetDateTime.now());
-
-        String statusLower = status.toLowerCase();
+        if ("delivered".equals(statusLower) && order.getDeliveredAt() == null) {
+            // The 3-day return window is measured from this timestamp.
+            order.setDeliveredAt(OffsetDateTime.now());
+        }
         
         // Sync item return states when overall order status is return_approved or return_rejected
         if ("return_approved".equals(statusLower)) {
@@ -193,6 +208,9 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         }
 
         order = orderRepository.save(order);
+        writeAuditLog("ORDER_STATUS_UPDATED", "order", order.getId().toString(),
+                new HashMap<>(Map.of("order_number", String.valueOf(order.getOrderNumber()),
+                        "from", previousStatus, "to", statusLower)));
 
         if ("confirmed".equals(statusLower)) {
             sendOrderEmail(order, "Order Confirmed: " + order.getOrderNumber(), 
@@ -243,6 +261,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             if (pStatus.contains("paid") || pStatus.contains("completed") || "wallet".equalsIgnoreCase(pMethod) || "dsf_wallet".equalsIgnoreCase(pMethod)) {
                 double totalAmt = order.getTotalAmount() != null ? order.getTotalAmount().doubleValue() : 0.0;
                 double walletRefundAmt = 0.0;
+                boolean walletRefunded = false;
                 
                 if ("wallet".equalsIgnoreCase(pMethod) || "dsf_wallet".equalsIgnoreCase(pMethod)) {
                     try {
@@ -260,23 +279,28 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                         }
                     }
                     
-                    if (!isWalletReturnsEnabled()) {
-                        log.warn("[Wallet Refund Blocked] Cancelled order {}: DSF Wallet returns and refunds are disabled", order.getOrderNumber());
-                    } else if (order.getUserId() != null && walletRefundAmt > 0) {
+                    // The "wallet refunds disabled" policy covers returns of delivered goods. A cancelled
+                    // order was never fulfilled, so the customer's wallet money is always given back.
+                    if (order.getUserId() != null && walletRefundAmt > 0) {
                         try {
-                            jdbcTemplate.update(
-                                "INSERT INTO wallets (id, user_id, balance, created_at, updated_at) " +
-                                "VALUES (gen_random_uuid(), ?, ?, NOW(), NOW()) " +
-                                "ON CONFLICT (user_id) DO UPDATE SET balance = wallets.balance + EXCLUDED.balance, updated_at = NOW()",
-                                order.getUserId(), walletRefundAmt
-                            );
-                            jdbcTemplate.update(
-                                "INSERT INTO wallet_transactions (id, user_id, amount, type, source, reference_id, description, status, created_at) " +
-                                "VALUES (gen_random_uuid(), ?, ?, 'CREDIT', 'ORDER_REFUND', ?, ?, 'SUCCESS', NOW())",
-                                order.getUserId(), java.math.BigDecimal.valueOf(walletRefundAmt), order.getOrderNumber(), "Refund for cancelled order #" + order.getOrderNumber()
-                            );
-                            order.setPaymentStatus("refunded");
-                            log.info("[Wallet Refund] Successfully refunded ₹{} to wallet for user {} on cancelled order {}", walletRefundAmt, order.getUserId(), order.getOrderNumber());
+                            Integer already = jdbcTemplate.queryForObject(
+                                "SELECT COUNT(*) FROM wallet_transactions WHERE reference_id = ? AND type = 'CREDIT' AND source = 'ORDER_REFUND'",
+                                Integer.class, order.getOrderNumber());
+                            if (already == null || already == 0) {
+                                jdbcTemplate.update(
+                                    "INSERT INTO wallets (id, user_id, balance, created_at, updated_at) " +
+                                    "VALUES (gen_random_uuid(), ?, ?, NOW(), NOW()) " +
+                                    "ON CONFLICT (user_id) DO UPDATE SET balance = wallets.balance + EXCLUDED.balance, updated_at = NOW()",
+                                    order.getUserId(), walletRefundAmt
+                                );
+                                jdbcTemplate.update(
+                                    "INSERT INTO wallet_transactions (id, user_id, amount, type, source, reference_id, description, status, created_at) " +
+                                    "VALUES (gen_random_uuid(), ?, ?, 'CREDIT', 'ORDER_REFUND', ?, ?, 'SUCCESS', NOW())",
+                                    order.getUserId(), java.math.BigDecimal.valueOf(walletRefundAmt), order.getOrderNumber(), "Refund for cancelled order #" + order.getOrderNumber()
+                                );
+                            }
+                            walletRefunded = true;
+                            log.info("[Wallet Refund] Refunded ₹{} to wallet for user {} on cancelled order {}", walletRefundAmt, order.getUserId(), order.getOrderNumber());
                         } catch (Exception ex) {
                             log.error("[Wallet Refund Failed] Error refunding wallet for order {}: {}", order.getOrderNumber(), ex.getMessage());
                         }
@@ -289,14 +313,15 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                     Map<String, Object> rzpRes = razorpayRefundService.attemptRazorpayRefund(order, razorpayRefundAmt, extractEmailFromOrder(order));
                     if (Boolean.TRUE.equals(rzpRes.get("success"))) {
                         String rzpStatus = (String) rzpRes.get("status");
-                        if ("processed".equalsIgnoreCase(rzpStatus)) {
-                            order.setPaymentStatus("refunded");
-                        } else {
-                            order.setPaymentStatus("refund_pending");
-                        }
+                        order.setPaymentStatus("processed".equalsIgnoreCase(rzpStatus) ? "refunded" : "refund_pending");
+                    } else {
+                        // Never report a refund that did not happen; surface it for manual follow-up.
+                        order.setPaymentStatus("refund_failed");
+                        order.setAdminMessage(appendNote(order.getAdminMessage(),
+                                "Automatic refund failed: " + rzpRes.getOrDefault("remark", "gateway error")));
                     }
-                } else if (walletRefundAmt > 0 && razorpayRefundAmt <= 0) {
-                    order.setPaymentStatus("refunded");
+                } else if (walletRefundAmt > 0) {
+                    order.setPaymentStatus(walletRefunded ? "refunded" : "refund_failed");
                 }
                 
                 log.info("Cancelled paid order {} -- final payment status: {}", order.getOrderNumber(), order.getPaymentStatus());
@@ -328,7 +353,50 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             sendReturnActionEmail(order, false, "Rejected via bulk status update");
         }
 
+        if ("cancelled".equals(statusLower)) {
+            // Persist the refund outcome (payment_status / admin note) set during cancellation.
+            order = orderRepository.save(order);
+        }
         return order;
+    }
+
+    @Override
+    public Order setAdminMessage(UUID orderId, String message) {
+        if (message == null || message.isBlank()) return null;
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+        order.setAdminMessage(message.trim());
+        return orderRepository.save(order);
+    }
+
+    /**
+     * Single source of truth for order/payment status after item refunds.
+     * A refund is only "refunded" when every returned item is REFUND_COMPLETED; gateway failures
+     * are surfaced as refund_failed instead of being shown to customers as "initiated".
+     */
+    private void deriveRefundStatuses(Order order, List<Map<String, Object>> items) {
+        boolean hasActiveReturns = items.stream().anyMatch(i -> {
+            String rs = (String) i.get("return_status");
+            return rs != null && Set.of("RETURN_REQUESTED", "RETURN_APPROVED", "SELF_SHIPPED", "RETURN_RECEIVED").contains(rs);
+        });
+        boolean anyFailed = items.stream().anyMatch(i -> "REFUND_FAILED".equals(i.get("return_status")));
+        boolean anyInitiated = items.stream().anyMatch(i -> "REFUND_INITIATED".equals(i.get("return_status")));
+        boolean anyCompleted = items.stream().anyMatch(i -> "REFUND_COMPLETED".equals(i.get("return_status")));
+
+        if (anyFailed) {
+            order.setPaymentStatus("refund_failed");
+            if (!hasActiveReturns) order.setOrderStatus("return_approved");
+        } else if (anyInitiated) {
+            order.setPaymentStatus("refund_pending");
+            if (!hasActiveReturns) order.setOrderStatus("return_approved");
+        } else if (!hasActiveReturns && anyCompleted) {
+            order.setOrderStatus("refunded");
+            order.setPaymentStatus("refunded");
+        }
+    }
+
+    private static String appendNote(String existing, String note) {
+        return existing == null || existing.isBlank() ? note : existing + "\n" + note;
     }
 
     @Override
@@ -443,6 +511,9 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             order.setOrderStatus(anyApproved ? "return_approved" : "return_rejected");
         }
 
+        if (remarks != null && !remarks.isBlank()) {
+            order.setAdminMessage(remarks.trim());
+        }
         writeAuditLog("ITEM_RETURN_ACTION", "order", orderId.toString(),
                 Map.of("product_id", productId, "action", action, "remarks", remarks != null ? remarks : ""));
 
@@ -649,28 +720,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         order.setItems(items);
         order.setUpdatedAt(OffsetDateTime.now());
 
-        // Derive overall order/payment status
-        boolean hasActiveReturns = items.stream().anyMatch(i -> {
-            String rs = (String) i.get("return_status");
-            return rs != null && Set.of("RETURN_REQUESTED", "RETURN_APPROVED", "SELF_SHIPPED", "RETURN_RECEIVED").contains(rs);
-        });
-        boolean hasPendingRefunds = items.stream().anyMatch(i ->
-                "REFUND_FAILED".equals(i.get("return_status")));
-        boolean allRefunded = items.stream()
-                .filter(i -> i.get("return_status") != null)
-                .allMatch(i -> "REFUND_COMPLETED".equals(i.get("return_status")));
-
-        if (!hasActiveReturns) {
-            if (hasPendingRefunds) {
-                order.setOrderStatus("return_approved");
-                order.setPaymentStatus("refund_pending");
-            } else {
-                order.setOrderStatus("refunded");
-                order.setPaymentStatus("refunded");
-            }
-        } else if (hasPendingRefunds) {
-            order.setPaymentStatus("refund_pending");
-        }
+        deriveRefundStatuses(order, items);
 
         try {
             Map<String, Object> auditMeta = new HashMap<>();
@@ -808,24 +858,7 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         order.setItems(items);
         order.setUpdatedAt(OffsetDateTime.now());
 
-        boolean hasActiveReturns = items.stream().anyMatch(i -> {
-            String rs = (String) i.get("return_status");
-            return rs != null && Set.of("RETURN_REQUESTED", "RETURN_APPROVED", "SELF_SHIPPED", "RETURN_RECEIVED").contains(rs);
-        });
-        boolean hasPendingRefunds = items.stream().anyMatch(i ->
-                "REFUND_INITIATED".equals(i.get("return_status")));
-
-        if (!hasActiveReturns) {
-            if (hasPendingRefunds) {
-                order.setOrderStatus("return_approved");
-                order.setPaymentStatus("refund_pending");
-            } else {
-                order.setOrderStatus("refunded");
-                order.setPaymentStatus("refunded");
-            }
-        } else if (hasPendingRefunds) {
-            order.setPaymentStatus("refund_pending");
-        }
+        deriveRefundStatuses(order, items);
 
         writeAuditLog("ITEM_REFUND_RETRIED", "order", orderId.toString(),
                 Map.of("product_id", productId));
@@ -946,6 +979,16 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
         order.setItems(items);
         order.setUpdatedAt(OffsetDateTime.now());
+        // Once no item is still in a return/exchange flow, the order is back to a normal delivered state.
+        boolean stillInFlow = items.stream().anyMatch(i -> {
+            String rs = (String) i.get("return_status");
+            return rs != null && Set.of("RETURN_REQUESTED", "RETURN_APPROVED", "SELF_SHIPPED", "RETURN_RECEIVED",
+                    "REFUND_INITIATED", "REFUND_FAILED", "EXCHANGE_REQUESTED", "EXCHANGE_APPROVED",
+                    "EXCHANGE_RECEIVED", "EXCHANGE_SHIPPED").contains(rs);
+        });
+        if (!stillInFlow) {
+            order.setOrderStatus("delivered");
+        }
 
         writeAuditLog("ITEM_EXCHANGE_COMPLETED", "order", orderId.toString(),
                 Map.of("product_id", productId));
@@ -983,7 +1026,23 @@ public class AdminOrderServiceImpl implements AdminOrderService {
         log.setAction(action);
         log.setTargetType(targetType);
         log.setTargetId(targetId);
-        log.setMetadata(metadata);
+        Map<String, Object> meta = metadata != null ? new HashMap<>(metadata) : new HashMap<>();
+        try {
+            org.springframework.security.core.Authentication auth =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.getPrincipal() != null && !"anonymousUser".equals(auth.getPrincipal())) {
+                String actorId = String.valueOf(auth.getPrincipal());
+                log.setActorId(actorId);
+                try {
+                    userRepository.findById(UUID.fromString(actorId)).ifPresent(u -> {
+                        meta.putIfAbsent("actor_name", u.getFullName() != null ? u.getFullName() : u.getEmail());
+                        meta.putIfAbsent("actor_email", u.getEmail());
+                        meta.putIfAbsent("actor_role", u.getRole());
+                    });
+                } catch (IllegalArgumentException ignored) {}
+            }
+        } catch (Exception ignored) {}
+        log.setMetadata(meta);
         log.setCreatedAt(OffsetDateTime.now());
         auditLogRepository.save(log);
     }

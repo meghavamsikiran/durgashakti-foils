@@ -135,6 +135,8 @@ function AppRoutes() {
             <Route path="/shop" element={<Shop />} />
             <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Navigate to="/login?mode=signup" replace />} />
+            <Route path="/register" element={<Navigate to="/login?mode=signup" replace />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/about" element={<About />} />
@@ -242,7 +244,7 @@ function AppRoutes() {
                     </ProtectedAdminRoute>
                   }
                 />
-                <Route path="wallet" element={<AdminWalletPage />} />
+                <Route path="wallet" element={<ProtectedAdminRoute permission="manage_wallet"><AdminWalletPage /></ProtectedAdminRoute>} />
                 <Route
                   path="profile"
                   element={
@@ -252,6 +254,8 @@ function AppRoutes() {
                   }
                 />
                 <Route path="my-account" element={<AdminProfilePage />} />
+                {/* Unknown admin URLs used to render a blank page */}
+                <Route path="*" element={<NotFound />} />
               </Route>
             ))}
 
