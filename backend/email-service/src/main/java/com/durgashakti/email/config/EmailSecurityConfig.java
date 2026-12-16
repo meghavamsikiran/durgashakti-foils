@@ -32,7 +32,7 @@ public class EmailSecurityConfig {
             .cors(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/email/send").permitAll() // Internal dispatching
+                .requestMatchers("/api/email/send", "/actuator/**").permitAll() // Internal dispatching & health check
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
