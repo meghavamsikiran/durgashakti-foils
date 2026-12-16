@@ -12,7 +12,7 @@ import com.durgashakti.order.repository.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.JdbcOperations;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -26,7 +26,7 @@ class OrderServiceImplTest {
     private OrderServiceRepository orderRepository;
     private OrderProductRepository productRepository;
     private PaymentService paymentService;
-    private JdbcTemplate jdbcTemplate;
+    private JdbcOperations jdbcTemplate;
     private OrderServiceImpl service;
 
     private final UUID userId = UUID.randomUUID();
@@ -38,14 +38,19 @@ class OrderServiceImplTest {
         orderRepository = mock(OrderServiceRepository.class);
         productRepository = mock(OrderProductRepository.class);
         paymentService = mock(PaymentService.class);
-        jdbcTemplate = mock(JdbcTemplate.class);
+        jdbcTemplate = mock(JdbcOperations.class);
         OrderSettingRepository settingRepository = mock(OrderSettingRepository.class);
         when(settingRepository.findById(anyString())).thenReturn(Optional.empty());
         when(orderRepository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+        EmailClient noOpEmail = new EmailClient(null) {
+            @Override public void sendEmail(String to, String subject, String body) {}
+            @Override public void sendEmail(String to, String subject, String body, byte[] att, String attName) {}
+        };
+        SupabaseStorageService noOpStorage = new SupabaseStorageService("", "", "");
         service = new OrderServiceImpl(orderRepository, productRepository, mock(OrderCouponRepository.class),
                 mock(CouponUsageRepository.class), mock(OrderCartRepository.class), paymentService,
                 mock(CouponService.class), mock(ProcessedWebhookRepository.class), mock(OrderUserRepository.class),
-                mock(EmailClient.class), settingRepository, jdbcTemplate, mock(SupabaseStorageService.class),
+                noOpEmail, settingRepository, jdbcTemplate, noOpStorage,
                 mock(InvoiceService.class));
     }
 

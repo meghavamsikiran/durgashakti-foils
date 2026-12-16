@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.JdbcOperations;
 import jakarta.annotation.PostConstruct;
 import org.springframework.web.multipart.MultipartFile;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,7 +45,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderUserRepository userRepository;
     private final com.durgashakti.common.util.EmailClient emailClient;
     private final OrderSettingRepository settingRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final JdbcOperations jdbcTemplate;
     private final com.durgashakti.common.util.SupabaseStorageService supabaseStorageService;
     private final InvoiceService invoiceService;
 
@@ -59,7 +60,7 @@ public class OrderServiceImpl implements OrderService {
                             OrderUserRepository userRepository,
                             com.durgashakti.common.util.EmailClient emailClient,
                             OrderSettingRepository settingRepository,
-                            JdbcTemplate jdbcTemplate,
+                            JdbcOperations jdbcTemplate,
                             com.durgashakti.common.util.SupabaseStorageService supabaseStorageService,
                             InvoiceService invoiceService) {
         this.orderRepository = orderRepository;
