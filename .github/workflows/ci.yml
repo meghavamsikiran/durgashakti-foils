@@ -89,7 +89,7 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npx eslint src/ --max-warnings 0 || echo "::warning::ESLint found warnings — fix before next phase"
+        run: npx eslint src/ --max-warnings 999999  # errors block; warnings are tracked but do not fail
 
       - name: Unit tests
         run: npm run test:unit

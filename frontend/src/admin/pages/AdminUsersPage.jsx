@@ -22,7 +22,7 @@ const PermissionsSelector = ({ selectedPermissions, onChange, role }) => {
   
   const handleToggle = (id) => {
     if (isSuperAdmin) return;
-    const next = { ...selectedPermissions, [id]: !Boolean(selectedPermissions[id]) };
+    const next = { ...selectedPermissions, [id]: !selectedPermissions[id] };
     onChange(next);
   };
 

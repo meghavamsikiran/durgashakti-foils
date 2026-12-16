@@ -217,6 +217,9 @@ const OrdersPage = () => {
   const [upiVpaInput, setUpiVpaInput] = useState('');
   const [isFetchingVpa, setIsFetchingVpa] = useState(false);
   const [selectedItemsForAction, setSelectedItemsForAction] = useState({});
+  const [bulkShipModal, setBulkShipModal] = useState(false);
+  const [bulkShipForm, setBulkShipForm] = useState({ courier: 'India Post', custom_carrier: '', expected_delivery_date: '', shipment_notes: '', pasted_text: '' });
+  const [selectedOrderIds, setSelectedOrderIds] = useState(() => new Set());
 
   React.useEffect(() => {
     if (messageModal && (messageModal.status === 'RETURN_APPROVED' || messageModal.status === 'RETURN_REJECTED')) {
@@ -1489,6 +1492,7 @@ const OrdersPage = () => {
         );
       })()}
 
+      {/* eslint-disable-next-line no-constant-binary-expression */}
       {false && (
         <div className="fixed inset-[-20px] z-[999999] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur">
           <div className="bg-white rounded-3xl p-8 max-w-lg w-full border border-slate-100 shadow-2xl space-y-6 max-h-[90vh] overflow-y-auto">

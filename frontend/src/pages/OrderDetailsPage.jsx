@@ -318,12 +318,6 @@ const OrderDetailsPage = () => {
           } finally {
             setRetryingPayment(false);
           }
-        },
-        modal: {
-          ondismiss: function () {
-            toast.info('Payment window closed. You can retry anytime within the time limit.');
-            setRetryingPayment(false);
-          }
         }
       };
 

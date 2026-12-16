@@ -66,6 +66,8 @@ public class SecurityConfig {
                 // C-07: /api/email/send requires authentication (removed permitAll to prevent spam/phishing)
                 // Actuator/Health
                 .requestMatchers("/actuator/**", "/api/health").permitAll()
+                // Swagger UI / OpenAPI docs (developer tool, not sensitive data)
+                .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**", "/api-docs.yaml").permitAll()
                 // Static Uploads
                 .requestMatchers("/uploads/**").permitAll()
                 // Geolocation API (Public lookup)
