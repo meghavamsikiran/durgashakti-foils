@@ -354,7 +354,7 @@ const Navbar = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#030504] text-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
+      <nav aria-label="Main navigation" className="sticky top-0 z-50 border-b border-white/10 bg-[#030504] text-white shadow-[0_16px_40px_rgba(0,0,0,0.22)]">
         <div className="w-full bg-[#030504] text-white overflow-hidden py-2 relative border-b border-white/10">
           <div className="flex whitespace-nowrap animate-marquee">
             <div className="flex">
@@ -456,6 +456,7 @@ const Navbar = () => {
                   </div>
                   <input
                     type="text"
+                    aria-label="Search products"
                     placeholder="Search products..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -464,7 +465,7 @@ const Navbar = () => {
                     className="w-48 lg:w-56 h-9 bg-[#131B17] text-white placeholder-slate-500 text-xs pl-8 pr-7 rounded-lg border border-[#26322B] focus:outline-none focus:border-[#25d958] focus:ring-1 focus:ring-[#25d958]/20 transition-all font-semibold"
                     autoFocus
                   />
-                  <button type="button" onClick={closeSearch} className="absolute right-2 p-1 text-slate-450 hover:text-slate-700 transition-colors">
+                  <button type="button" onClick={closeSearch} aria-label="Close search" className="absolute right-2 p-1 text-slate-450 hover:text-slate-700 transition-colors">
                     <X className="w-3.5 h-3.5" />
                   </button>
 
@@ -490,12 +491,14 @@ const Navbar = () => {
             {/* Unconditional Cart Link */}
             <Link
               to="/cart"
+              aria-label={cartItemCount > 0 ? `Shopping cart, ${cartItemCount} item${cartItemCount === 1 ? '' : 's'}` : 'Shopping cart'}
               className="relative text-white hover:text-[#25d958] transition-colors"
               data-testid="navbar-cart-link"
             >
-              <ShoppingCart className="w-5 h-5" />
+              <ShoppingCart className="w-5 h-5" aria-hidden="true" />
               {cartItemCount > 0 && (
                 <span
+                  aria-hidden="true"
                   className="absolute -top-2 -right-2 bg-[#25d958] text-black text-[9px] font-black rounded-full w-4 h-4 flex items-center justify-center"
                   data-testid="cart-item-count"
                 >
@@ -507,11 +510,11 @@ const Navbar = () => {
             {/* Unconditional Dashboard/Login Link */}
             <Link
               to={user ? (isAdmin ? (isSuperAdmin ? "/superadmin/dashboard" : "/admin/dashboard") : "/dashboard") : "/login"}
-              title={user ? (isAdmin ? (isSuperAdmin ? "Super Admin Panel" : "Admin Panel") : "Customer Dashboard") : "Login / Register"}
+              aria-label={user ? (isAdmin ? (isSuperAdmin ? "Super Admin Panel" : "Admin Panel") : "Customer Dashboard") : "Login / Register"}
               className="text-white hover:text-[#25d958] transition-colors"
               data-testid="navbar-dashboard-link"
             >
-              <User className="w-5 h-5" />
+              <User className="w-5 h-5" aria-hidden="true" />
             </Link>
 
             {/* Logout/Login Button */}
@@ -553,6 +556,7 @@ const Navbar = () => {
               </div>
               <input
                 type="text"
+                aria-label="Search products"
                 placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -561,7 +565,7 @@ const Navbar = () => {
                 className="w-full h-10 bg-[#131B17] text-white placeholder-slate-500 text-sm pl-10 pr-9 rounded-lg border border-[#26322B] focus:outline-none focus:border-[#25d958]"
                 autoFocus
               />
-              <button type="button" onClick={closeSearch} className="absolute right-2.5 p-1 text-slate-450 hover:text-slate-700 transition-colors">
+              <button type="button" onClick={closeSearch} aria-label="Close search" className="absolute right-2.5 p-1 text-slate-450 hover:text-slate-700 transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </form>
@@ -612,7 +616,7 @@ const Navbar = () => {
     </nav>
 
     {/* 21st.dev Mobile Nav Dock Pill (Pinned at Bottom Base with Sliding Indicator) */}
-    <div className="fixed bottom-0 inset-x-0 z-50 md:hidden">
+    <nav aria-label="Mobile navigation" className="fixed bottom-0 inset-x-0 z-50 md:hidden">
       <div className={`border-t backdrop-blur-xl px-3 py-2 flex items-center justify-around shadow-[0_-8px_30px_rgba(0,0,0,0.5)] transition-all duration-300 ${
         themeMode === 'light'
           ? 'bg-white/95 border-slate-200 text-slate-800'
@@ -639,6 +643,8 @@ const Navbar = () => {
             return (
               <button
                 key="mobile-search-dock"
+                aria-label={isMobileSearchOpen ? 'Close search' : 'Search products'}
+                aria-expanded={isMobileSearchOpen}
                 onClick={() => {
                   if (isMobileSearchOpen) {
                     closeSearch();
@@ -669,6 +675,8 @@ const Navbar = () => {
             <Link
               key={item.path || idx}
               to={item.path}
+              aria-label={item.type === 'cart' && cartItemCount > 0 ? `${item.name}, ${cartItemCount} item${cartItemCount === 1 ? '' : 's'}` : item.name}
+              aria-current={isActive ? 'page' : undefined}
               className={`relative flex-1 flex flex-col items-center justify-center py-2 px-2 rounded-full text-[10px] font-bold transition-all duration-200 ${
                 isActive ? 'text-primary' : (themeMode === 'light' ? 'text-slate-600 hover:text-slate-900' : 'text-slate-300 hover:text-white')
               }`}
@@ -681,19 +689,19 @@ const Navbar = () => {
                 />
               )}
               <div className="relative z-10">
-                <Icon className="w-5 h-5" />
+                <Icon className="w-5 h-5" aria-hidden="true" />
                 {item.type === 'cart' && cartItemCount > 0 && (
-                  <span className="absolute -top-1 -right-2 bg-primary text-black text-[9px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow-md">
+                  <span aria-hidden="true" className="absolute -top-1 -right-2 bg-primary text-black text-[9px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow-md">
                     {cartItemCount}
                   </span>
                 )}
               </div>
-              <span className="relative z-10 mt-0.5">{item.name}</span>
+              <span className="relative z-10 mt-0.5" aria-hidden="true">{item.name}</span>
             </Link>
           );
         })}
       </div>
-    </div>
+    </nav>
   </>
 );
 };

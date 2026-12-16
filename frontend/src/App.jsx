@@ -118,6 +118,7 @@ function AppRoutes() {
     <CartProvider>
       <ProgressProvider>
       <div className={`App ${themeClass} ${isLandingPath ? '' : 'pb-16 md:pb-0'}`}>
+        <a href="#main-content" className="skip-link">Skip to main content</a>
         <ScrollToTop />
         <RouteTransitionLoader />
         {!isAdminPath && !isLandingPath && <Navbar />}
@@ -125,6 +126,7 @@ function AppRoutes() {
 
         <ErrorBoundary inline>
         <Suspense fallback={<SuspenseTrigger />}>
+          <main id="main-content">
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<Home />} />
@@ -255,6 +257,7 @@ function AppRoutes() {
             {/* Catch-all */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </main>
         </Suspense>
         </ErrorBoundary>
         {!isAdminPath && !isLandingPath && !(isProtectedRoute && authLoading) && <Footer />}

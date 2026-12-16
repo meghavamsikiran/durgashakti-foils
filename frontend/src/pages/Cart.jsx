@@ -295,23 +295,23 @@ const Cart = () => {
                           <span className="sm:hidden text-xs font-bold text-slate-400 uppercase">Quantity</span>
                           
                           {/* Premium Capsule Quantity Selector */}
-                          <div className="flex items-center justify-between border border-[#26322B] bg-[#131B17] rounded-full h-10 w-[115px] px-3 hover:border-[#25D958]/30 transition-all select-none">
+                          <div className="flex items-center justify-between border border-[#26322B] bg-[#131B17] rounded-full h-10 w-[115px] px-3 hover:border-[#25D958]/30 transition-all select-none" role="group" aria-label={`Quantity for ${product.name}`}>
                             <button
                               onClick={(e) => {
                                   e.stopPropagation();
                                   handleDecrement(item.product_id, item.quantity);
                               }}
+                              aria-label={item.quantity === 1 ? `Remove ${product.name} from cart` : `Decrease quantity of ${product.name}`}
                               className="h-full flex items-center justify-center text-slate-450 hover:text-rose-500 transition-colors focus:outline-none cursor-pointer"
-                              title={item.quantity === 1 ? "Remove item" : "Decrease quantity"}
                               data-testid={`decrease-quantity-${product.id}`}
                             >
                               {item.quantity === 1 ? (
-                                <Trash2 className="w-4 h-4 text-slate-400 hover:text-rose-500 transition-colors" />
+                                <Trash2 aria-hidden="true" className="w-4 h-4 text-slate-400 hover:text-rose-500 transition-colors" />
                               ) : (
-                                <Minus className="w-4 h-4 text-slate-400" />
+                                <Minus aria-hidden="true" className="w-4 h-4 text-slate-400" />
                               )}
                             </button>
-                            <span className="font-bold text-white text-sm font-mono" data-testid={`cart-item-quantity-${product.id}`}>
+                            <span className="font-bold text-white text-sm font-mono" aria-live="polite" aria-atomic="true" data-testid={`cart-item-quantity-${product.id}`}>
                               {item.quantity}
                             </span>
                             <button
@@ -319,11 +319,11 @@ const Cart = () => {
                                 e.stopPropagation();
                                 handleIncrement(item.product_id, item.quantity, product.stock_quantity);
                               }}
+                              aria-label={`Increase quantity of ${product.name}`}
                               className="h-full flex items-center justify-center text-slate-400 hover:text-[#25D958] transition-colors focus:outline-none cursor-pointer"
-                              title="Increase quantity"
                               data-testid={`increase-quantity-${product.id}`}
                             >
-                              <Plus className="w-4 h-4 text-slate-400" />
+                              <Plus aria-hidden="true" className="w-4 h-4 text-slate-400" />
                             </button>
                           </div>
                         </div>
@@ -339,20 +339,22 @@ const Cart = () => {
                     variant="outline"
                     onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                     disabled={currentPage === 1}
+                    aria-label="Previous page"
                     className="w-10 h-10 p-0 rounded-full border border-[#26322B] bg-[#131B17] text-slate-300 hover:border-[#25D958]"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft aria-hidden="true" className="w-5 h-5" />
                   </Button>
-                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
+                  <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400" aria-live="polite">
                     PAGE {currentPage} OF {totalPages}
                   </span>
                   <Button
                     variant="outline"
                     onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                     disabled={currentPage === totalPages}
+                    aria-label="Next page"
                     className="w-10 h-10 p-0 rounded-full border border-[#26322B] bg-[#131B17] text-slate-300 hover:border-[#25D958]"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight aria-hidden="true" className="w-5 h-5" />
                   </Button>
                 </div>
               )}
@@ -422,7 +424,7 @@ const Cart = () => {
       {/* Remove Item Confirmation Modal */}
       <AnimatePresence>
         {removingProductId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in font-sans" onClick={() => setRemovingProductId(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="cart-remove-modal-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in font-sans" onClick={() => setRemovingProductId(null)}>
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -430,24 +432,26 @@ const Cart = () => {
               className="bg-card text-card-foreground border border-border max-w-sm w-full p-6 rounded-2xl shadow-2xl relative"
               onClick={(e) => e.stopPropagation()}
             >
-              <button 
+              <button
                 onClick={() => setRemovingProductId(null)}
+                aria-label="Close dialog"
                 className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X aria-hidden="true" className="w-5 h-5" />
               </button>
-              
-              <h3 className="text-foreground font-bold text-xl tracking-wide mb-2 font-sans">
+
+              <h3 id="cart-remove-modal-title" className="text-foreground font-bold text-xl tracking-wide mb-2 font-sans">
                 REMOVE ITEM?
               </h3>
-              
+
               <p className="text-muted-foreground text-sm mb-6 font-medium">
                 Are you sure you want to remove this item from your cart?
               </p>
-              
+
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => setRemovingProductId(null)}
+                  autoFocus
                   className="w-full bg-secondary text-secondary-foreground hover:opacity-90 font-bold py-3 rounded-xl text-center transition-all tracking-wide text-sm cursor-pointer"
                 >
                   GO BACK

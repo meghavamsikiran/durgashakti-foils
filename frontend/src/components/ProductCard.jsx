@@ -195,10 +195,12 @@ const ProductCard = ({ product }) => {
           {/* Wishlist Button */}
           <button
             onClick={handleToggleWishlist}
+            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+            aria-pressed={isWishlisted}
             className="absolute top-3 right-3 p-2 rounded-full bg-white/90 dark:bg-[#131B17]/90 border border-slate-200 dark:border-[#26322B] transition-all duration-200 shadow-sm z-10 hover:scale-110 flex items-center justify-center backdrop-blur-sm"
             data-testid="wishlist-toggle"
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-700 dark:text-slate-300'}`} />
+            <Heart aria-hidden="true" className={`w-4 h-4 ${isWishlisted ? 'fill-rose-500 text-rose-500' : 'text-slate-700 dark:text-slate-300'}`} />
           </button>
 
           {/* Active Tag */}
@@ -297,29 +299,29 @@ const ProductCard = ({ product }) => {
                   NOTIFY ME
                 </Button>
               ) : qty > 0 ? (
-                <div className="flex items-center justify-between border border-slate-200 dark:border-[#26322B] bg-white dark:bg-[#131B17] rounded-lg h-10 w-full px-3.5 shadow-sm hover:border-[#0F5C2E]/50 dark:hover:border-[#26d968]/50 transition-all select-none">
+                <div className="flex items-center justify-between border border-slate-200 dark:border-[#26322B] bg-white dark:bg-[#131B17] rounded-lg h-10 w-full px-3.5 shadow-sm hover:border-[#0F5C2E]/50 dark:hover:border-[#26d968]/50 transition-all select-none" role="group" aria-label={`Quantity for ${product.name}`}>
                   <button
                     onClick={handleDecrement}
+                    aria-label={qty === 1 ? `Remove ${product.name} from cart` : `Decrease quantity of ${product.name}`}
                     className="h-full flex items-center justify-center text-slate-400 dark:text-slate-400 hover:text-rose-600 transition-colors focus:outline-none cursor-pointer"
-                    title={qty === 1 ? "Remove item" : "Decrease quantity"}
                     data-testid={`decrease-quantity-${product.id}`}
                   >
                     {qty === 1 ? (
-                      <Trash2 className="w-4 h-4 text-slate-400 hover:text-rose-600 transition-colors" />
+                      <Trash2 aria-hidden="true" className="w-4 h-4 text-slate-400 hover:text-rose-600 transition-colors" />
                     ) : (
-                      <Minus className="w-4 h-4 text-slate-400" />
+                      <Minus aria-hidden="true" className="w-4 h-4 text-slate-400" />
                     )}
                   </button>
-                  <span className="font-bold text-slate-800 dark:text-slate-100 text-xs font-mono tracking-wider">
+                  <span className="font-bold text-slate-800 dark:text-slate-100 text-xs font-mono tracking-wider" aria-live="polite" aria-atomic="true">
                     {qty} IN CART
                   </span>
                   <button
                     onClick={handleIncrement}
+                    aria-label={`Increase quantity of ${product.name}`}
                     className="h-full flex items-center justify-center text-slate-400 hover:text-[#0F5C2E] dark:hover:text-[#26d968] transition-colors focus:outline-none cursor-pointer"
-                    title="Increase quantity"
                     data-testid={`increase-quantity-${product.id}`}
                   >
-                    <Plus className="w-4 h-4 text-slate-400" />
+                    <Plus aria-hidden="true" className="w-4 h-4 text-slate-400" />
                   </button>
                 </div>
               ) : (
@@ -341,7 +343,7 @@ const ProductCard = ({ product }) => {
       {/* Remove Item Confirmation Modal */}
       <AnimatePresence>
         {showRemoveModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in font-sans" onClick={() => setShowRemoveModal(false)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="pc-remove-modal-title" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in font-sans" onClick={() => setShowRemoveModal(false)}>
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -349,24 +351,26 @@ const ProductCard = ({ product }) => {
               className="bg-card text-card-foreground border border-border max-w-sm w-full p-6 rounded-2xl shadow-2xl relative"
               onClick={(e) => e.stopPropagation()}
             >
-              <button 
+              <button
                 onClick={() => setShowRemoveModal(false)}
+                aria-label="Close dialog"
                 className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X aria-hidden="true" className="w-5 h-5" />
               </button>
-              
-              <h3 className="text-foreground font-bold text-xl tracking-wide mb-2 font-sans">
+
+              <h3 id="pc-remove-modal-title" className="text-foreground font-bold text-xl tracking-wide mb-2 font-sans">
                 REMOVE ITEM?
               </h3>
-              
+
               <p className="text-muted-foreground text-sm mb-6 font-medium">
                 Are you sure you want to remove this item from your cart?
               </p>
-              
+
               <div className="flex flex-col gap-2">
                 <button
                   onClick={() => setShowRemoveModal(false)}
+                  autoFocus
                   className="w-full bg-secondary text-secondary-foreground hover:opacity-90 font-bold py-3 rounded-xl text-center transition-all tracking-wide text-sm cursor-pointer"
                 >
                   GO BACK
