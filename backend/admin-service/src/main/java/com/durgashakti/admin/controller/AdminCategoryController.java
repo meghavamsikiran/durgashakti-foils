@@ -2,6 +2,7 @@ package com.durgashakti.admin.controller;
 
 import com.durgashakti.common.entity.Category;
 import com.durgashakti.admin.service.AdminCategoryService;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +32,7 @@ public class AdminCategoryController {
 
     @PostMapping("/categories")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "categories", allEntries = true)
     public ResponseEntity<Category> create(@RequestBody Category category) {
         Category created = adminCategoryService.create(category);
         auditLogService.logAction("CATEGORY_CREATED", "category", created.getId() != null ? created.getId().toString() : "N/A",
@@ -40,6 +42,7 @@ public class AdminCategoryController {
 
     @PutMapping("/categories/{id}")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "categories", allEntries = true)
     public ResponseEntity<Category> update(@PathVariable("id") UUID id, @RequestBody Category category) {
         Category updated = adminCategoryService.update(id, category);
         auditLogService.logAction("CATEGORY_UPDATED", "category", id.toString(),
@@ -49,6 +52,7 @@ public class AdminCategoryController {
 
     @DeleteMapping("/categories/{id}")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "categories", allEntries = true)
     public ResponseEntity<Void> delete(@PathVariable("id") UUID id) {
         adminCategoryService.delete(id);
         auditLogService.logAction("CATEGORY_DELETED", "category", id.toString(),

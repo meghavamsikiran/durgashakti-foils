@@ -64,6 +64,12 @@
             <version>2.5.0</version>
         </dependency>
 
+        <!-- Flyway schema migrations -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
         <!-- Observability -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

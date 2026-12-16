@@ -8,6 +8,8 @@ import com.durgashakti.catalog.repository.CatalogProductRepository;
 import com.durgashakti.catalog.repository.CatalogProductReviewRepository;
 import com.durgashakti.catalog.repository.CatalogSettingRepository;
 import com.durgashakti.common.exception.ApiException;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -65,6 +67,7 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
+    @Cacheable(value = "product", key = "#productId")
     public Map<String, Object> getProduct(UUID productId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Product not found"));
@@ -77,6 +80,7 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
+    @Cacheable("categories")
     public List<Category> getPublicCategories() {
         return categoryRepository.findByIsActiveTrueOrderByNameAsc();
     }
@@ -116,6 +120,7 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
+    @Cacheable("publicSettings")
     public Map<String, Object> getPublicSettings() {
         Map<String, Object> response = new HashMap<>();
         

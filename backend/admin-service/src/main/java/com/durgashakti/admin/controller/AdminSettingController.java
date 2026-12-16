@@ -4,6 +4,7 @@ import com.durgashakti.admin.repository.AdminSettingRepository;
 import com.durgashakti.common.entity.Setting;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -56,6 +57,7 @@ public class AdminSettingController {
 
     @PostMapping("/settings")
     @PreAuthorize("hasAuthority('manage_settings')")
+    @CacheEvict(value = "publicSettings", allEntries = true)
     @SuppressWarnings("unchecked")
     public ResponseEntity<?> saveSetting(@RequestBody Map<String, Object> req) {
         try {

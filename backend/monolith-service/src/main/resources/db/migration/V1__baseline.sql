@@ -1,0 +1,10 @@
+-- Flyway baseline for DurgaShakti Foils
+--
+-- This migration marks the schema baseline for the existing production database.
+-- The schema was previously managed by Hibernate ddl-auto=update.
+--
+-- On existing databases: Flyway baselines at V0 (via baseline-on-migrate=true)
+-- and treats this V1 as the first tracked migration.
+--
+-- Future schema changes must be added as V2__description.sql, V3__description.sql, etc.
+-- Never modify this file once applied to any environment.

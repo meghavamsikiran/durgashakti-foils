@@ -2,6 +2,8 @@ package com.durgashakti.admin.controller;
 
 import com.durgashakti.common.entity.Product;
 import com.durgashakti.admin.service.AdminProductService;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -93,6 +95,7 @@ public class AdminProductController {
 
     @PostMapping("/products")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "product", allEntries = true)
     public ResponseEntity<Product> createProduct(@RequestBody Product product) {
         Product created = adminProductService.createProduct(product);
         auditLogService.logAction("PRODUCT_CREATED", "product", created.getId() != null ? created.getId().toString() : "N/A",
@@ -105,6 +108,7 @@ public class AdminProductController {
 
     @PutMapping("/products/{id}")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "product", key = "#id")
     public ResponseEntity<Product> updateProduct(@PathVariable("id") UUID id, @RequestBody Product product) {
         Product updated = adminProductService.updateProduct(id, product);
         auditLogService.logAction("PRODUCT_UPDATED", "product", id.toString(),
@@ -117,6 +121,7 @@ public class AdminProductController {
 
     @PutMapping("/products/{id}/status")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "product", key = "#id")
     public ResponseEntity<Product> updateProductStatus(@PathVariable("id") UUID id, @RequestBody Map<String, Object> payload) {
         Boolean isActive = (Boolean) payload.get("is_active");
         Product updated = adminProductService.updateProductStatus(id, isActive);
@@ -127,6 +132,7 @@ public class AdminProductController {
 
     @DeleteMapping("/products/{id}")
     @PreAuthorize("hasAuthority('edit_products')")
+    @CacheEvict(value = "product", key = "#id")
     public ResponseEntity<Void> deleteProduct(@PathVariable("id") UUID id) {
         adminProductService.deleteProduct(id);
         auditLogService.logAction("PRODUCT_DELETED", "product", id.toString(),
