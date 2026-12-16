@@ -20,4 +20,4 @@ COPY --from=builder /app/ai-chat-service/target/ai-chat-service-1.0.0-exec.jar a
 RUN chown -R appuser:appgroup /app
 USER appuser
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx256m", "-Xms128m", "-Xss512k", "-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=192m", "-jar", "app.jar"]
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-Xmx160m", "-Xms96m", "-Xss512k", "-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=224m", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
