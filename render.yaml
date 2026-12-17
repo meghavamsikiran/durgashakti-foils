@@ -16,19 +16,19 @@ services:
       - key: PORT
         value: "8080"
       - key: AUTH_SERVICE_URL
-        value: https://dsf-auth.onrender.com
+        value: https://dsf-auth-agz7.onrender.com
       - key: USER_SERVICE_URL
-        value: https://dsf-user.onrender.com
+        value: https://dsf-user-agz7.onrender.com
       - key: CATALOG_SERVICE_URL
-        value: https://dsf-catalog.onrender.com
+        value: https://dsf-catalog-agz7.onrender.com
       - key: ORDER_SERVICE_URL
-        value: https://dsf-order.onrender.com
+        value: https://dsf-order-agz7.onrender.com
       - key: ADMIN_SERVICE_URL
-        value: https://dsf-admin.onrender.com
+        value: https://dsf-admin-agz7.onrender.com
       - key: EMAIL_SERVICE_URL
-        value: https://dsf-email.onrender.com
+        value: https://dsf-email-agz7.onrender.com
       - key: CHAT_SERVICE_URL
-        value: https://dsf-chat.onrender.com
+        value: https://dsf-chat-agz7.onrender.com
 
   # ── Auth Service ─────────────────────────────────────────────────────────────
   - type: web
