@@ -86,9 +86,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
     }
 
+    // HttpMessageNotReadableException and MissingServletRequestParameterException have their own
+    // handlers above. Listing an exception in two handlers stops every service from starting.
     @ExceptionHandler({
-        org.springframework.http.converter.HttpMessageNotReadableException.class,
-        org.springframework.web.bind.MissingServletRequestParameterException.class,
         org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
         org.springframework.web.multipart.support.MissingServletRequestPartException.class,
         jakarta.validation.ConstraintViolationException.class,
@@ -98,13 +98,6 @@ public class GlobalExceptionHandler {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("detail", "Invalid request: " + (ex.getMessage() != null ? ex.getMessage().split("\n")[0] : "malformed input"));
         return ResponseEntity.badRequest().body(body);
-    }
-
-    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<Map<String, Object>> handleMethodNotAllowed(Exception ex) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("detail", "Method not allowed");
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
     }
 
     @ExceptionHandler({
