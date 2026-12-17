@@ -34,6 +34,8 @@ public class AdminOrderController {
     private final GstService gstService;
     private final AuditLogRepository auditLogRepository;
     private final AdminUserRepository userRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.durgashakti.admin.service.RefundVerificationService refundVerificationService;
 
     public AdminOrderController(AdminOrderService adminOrderService,
                                 AdminOrderRepository orderRepository,
@@ -212,6 +214,30 @@ public class AdminOrderController {
         return ResponseEntity.ok(response);
     }
 
+    /** Every refund shown as credited/initiated, checked against Razorpay, the wallet ledger and manual references. */
+    @GetMapping("/refunds/verification")
+    @PreAuthorize("hasAuthority('view_transactions') or hasAuthority('update_payment_status')")
+    public ResponseEntity<Map<String, Object>> verifyRefunds() {
+        return ResponseEntity.ok(refundVerificationService.verify());
+    }
+
+    // ── Confirm an order-level refund that the store paid outside the gateway ──
+    // (the admin UI already called this endpoint, but it did not exist, so it always failed).
+    @PutMapping("/orders/{orderId}/confirm-manual-refund")
+    @PreAuthorize("hasAuthority('update_payment_status') or hasAuthority('cancel_orders')")
+    public ResponseEntity<Map<String, Object>> confirmManualRefund(
+            @PathVariable("orderId") UUID orderId,
+            @RequestBody(required = false) Map<String, Object> payload) {
+        Map<String, Object> body = payload != null ? payload : Map.of();
+        String reference = body.get("reference") != null ? body.get("reference").toString() : null;
+        Double amount = null;
+        if (body.get("amount") != null) {
+            try { amount = Double.parseDouble(body.get("amount").toString()); } catch (NumberFormatException ignored) {}
+        }
+        Order order = adminOrderService.confirmManualRefund(orderId, reference, amount);
+        return ResponseEntity.ok(Map.of("message", "Manual refund recorded with reference " + reference.trim(), "order", order));
+    }
+
     // ── Process Refund for a Returned Item ────────────────────────────────
     @PostMapping("/orders/{orderId}/items/{productId}/process-refund")
     @PreAuthorize("hasAuthority('view_orders')")
@@ -221,7 +247,8 @@ public class AdminOrderController {
             @RequestParam(value = "restock", defaultValue = "true") boolean restock,
             @RequestParam(value = "manual_amount", required = false) Double manualAmount,
             @RequestParam(value = "payment_id", required = false) String paymentId,
-            @RequestParam(value = "is_manual", defaultValue = "false") boolean isManual) {
+            @RequestParam(value = "is_manual", defaultValue = "false") boolean isManual,
+            @RequestParam(value = "manual_reference", required = false) String manualReference) {
         try {
             if (paymentId != null && !paymentId.isBlank()) {
                 try {
@@ -231,7 +258,7 @@ public class AdminOrderController {
                     });
                 } catch (Exception ignored) {}
             }
-            Order order = adminOrderService.processItemRefund(orderId, productId, restock, manualAmount, isManual);
+            Order order = adminOrderService.processItemRefund(orderId, productId, restock, manualAmount, isManual, manualReference);
             Map<String, Object> response = new HashMap<>();
             response.put("message", "Refund processed successfully");
             response.put("order", order);
@@ -344,7 +371,9 @@ public class AdminOrderController {
         byte[] bytes = gstService.exportGstReport(period[0], period[1], format);
         boolean csv = "csv".equalsIgnoreCase(format);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=gstr1_report." + (csv ? "csv" : "xlsx"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"GSTR1_" + period[0].atZoneSameInstant(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate()
+                        + "_to_" + period[1].minusSeconds(1).atZoneSameInstant(java.time.ZoneId.of("Asia/Kolkata")).toLocalDate() + "." + (csv ? "csv" : "xlsx") + "\"")
+                .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)
                 .contentType(csv ? MediaType.parseMediaType("text/csv; charset=utf-8") : MediaType.APPLICATION_OCTET_STREAM)
                 .body(bytes);
     }
@@ -457,6 +486,64 @@ public class AdminOrderController {
             return "failed";
         }
         return "pending";
+    }
+
+    /** Excel export of the audit log, filtered by the same search box as the page (was a 404). */
+    @GetMapping("/audit-logs/export")
+    @PreAuthorize("hasAuthority('view_audit_logs')")
+    public ResponseEntity<byte[]> exportAuditLogs(
+            @RequestParam(value = "search", required = false) String search,
+            @RequestParam(value = "start_date", required = false) String startDate,
+            @RequestParam(value = "end_date", required = false) String endDate) throws IOException {
+        String term = (search != null && !search.trim().isEmpty()) ? "%" + search.trim().toLowerCase() + "%" : null;
+        java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+        OffsetDateTime from = (startDate != null && !startDate.isBlank()) ? java.time.LocalDate.parse(startDate).atStartOfDay(ist).toOffsetDateTime() : null;
+        OffsetDateTime to = (endDate != null && !endDate.isBlank()) ? java.time.LocalDate.parse(endDate).plusDays(1).atStartOfDay(ist).toOffsetDateTime() : null;
+
+        org.springframework.data.domain.Sort sort = org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt");
+        List<AuditLog> rows = new ArrayList<>();
+        int pageNo = 0;
+        while (rows.size() < 50000) {
+            org.springframework.data.domain.PageRequest pr = org.springframework.data.domain.PageRequest.of(pageNo++, 1000, sort);
+            org.springframework.data.domain.Page<AuditLog> pg = term == null ? auditLogRepository.findAll(pr) : auditLogRepository.search(term, pr);
+            for (AuditLog l : pg.getContent()) {
+                if (from != null && (l.getCreatedAt() == null || l.getCreatedAt().isBefore(from))) continue;
+                if (to != null && (l.getCreatedAt() == null || !l.getCreatedAt().isBefore(to))) continue;
+                rows.add(l);
+            }
+            if (!pg.hasNext()) break;
+            // Sorted newest first: once a whole page is older than the range start, stop.
+            if (from != null && !pg.getContent().isEmpty() && pg.getContent().get(pg.getContent().size() - 1).getCreatedAt() != null
+                    && pg.getContent().get(pg.getContent().size() - 1).getCreatedAt().isBefore(from)) break;
+        }
+
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook wb = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            org.apache.poi.ss.usermodel.Sheet sh = wb.createSheet("Audit Logs");
+            String[] cols = {"Time (IST)", "Action", "Performed By", "Actor Email", "Target Type", "Target ID", "Details"};
+            org.apache.poi.ss.usermodel.Row h = sh.createRow(0);
+            for (int i = 0; i < cols.length; i++) h.createCell(i).setCellValue(cols[i]);
+            int r = 1;
+            for (AuditLog l : rows) {
+                org.apache.poi.ss.usermodel.Row row = sh.createRow(r++);
+                Map<String, Object> meta = l.getMetadata() != null ? l.getMetadata() : Map.of();
+                row.createCell(0).setCellValue(l.getCreatedAt() != null ? l.getCreatedAt().atZoneSameInstant(ist).toLocalDateTime().toString().replace('T', ' ') : "");
+                row.createCell(1).setCellValue(String.valueOf(l.getAction()));
+                row.createCell(2).setCellValue(String.valueOf(meta.getOrDefault("actor_name", l.getActorId() != null ? l.getActorId() : "System")));
+                row.createCell(3).setCellValue(String.valueOf(meta.getOrDefault("actor_email", "")));
+                row.createCell(4).setCellValue(String.valueOf(l.getTargetType()));
+                row.createCell(5).setCellValue(String.valueOf(l.getTargetId()));
+                String details = meta.toString();
+                row.createCell(6).setCellValue(details.length() > 32000 ? details.substring(0, 32000) : details);
+            }
+            wb.write(out);
+            String name = "audit_logs" + (search != null && !search.isBlank() ? "_filtered" : "") + "_" + java.time.LocalDate.now(ist) + ".xlsx";
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + name + "\"")
+                    .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(out.toByteArray());
+        }
     }
 
     @GetMapping("/audit-logs")

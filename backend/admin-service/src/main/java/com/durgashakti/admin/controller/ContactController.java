@@ -47,19 +47,14 @@ public class ContactController {
         if (status != null && !status.isBlank() && !"all".equalsIgnoreCase(status)) {
             stream = stream.filter(c -> status.equalsIgnoreCase(c.getStatus()));
         }
-        if (startDate != null && !startDate.isBlank()) {
-            try {
-                java.time.LocalDate ld = java.time.LocalDate.parse(startDate);
-                java.time.OffsetDateTime start = ld.atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime();
-                stream = stream.filter(c -> c.getCreatedAt() != null && !c.getCreatedAt().isBefore(start));
-            } catch (Exception ignored) {}
+        // The cases page sends full ISO timestamps; older callers send plain dates (IST calendar days).
+        java.time.OffsetDateTime start = parseFilterDate(startDate, false);
+        java.time.OffsetDateTime end = parseFilterDate(endDate, true);
+        if (start != null) {
+            stream = stream.filter(c -> c.getCreatedAt() != null && !c.getCreatedAt().isBefore(start));
         }
-        if (endDate != null && !endDate.isBlank()) {
-            try {
-                java.time.LocalDate ld = java.time.LocalDate.parse(endDate);
-                java.time.OffsetDateTime end = ld.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime();
-                stream = stream.filter(c -> c.getCreatedAt() != null && !c.getCreatedAt().isAfter(end));
-            } catch (Exception ignored) {}
+        if (end != null) {
+            stream = stream.filter(c -> c.getCreatedAt() != null && !c.getCreatedAt().isAfter(end));
         }
         
         List<Contact> filtered = stream
@@ -162,6 +157,21 @@ public class ContactController {
             return ResponseEntity.ok(java.util.Map.of("url", fileUrl));
         } catch (Exception e) {
             throw new com.durgashakti.common.exception.ApiException(org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR, "Failed to upload file: " + e.getMessage());
+        }
+    }
+
+    private static java.time.OffsetDateTime parseFilterDate(String value, boolean endOfDay) {
+        if (value == null || value.isBlank()) return null;
+        String v = value.trim();
+        try {
+            if (v.length() == 10) {
+                java.time.LocalDate d = java.time.LocalDate.parse(v);
+                java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+                return endOfDay ? d.plusDays(1).atStartOfDay(ist).toOffsetDateTime().minusNanos(1) : d.atStartOfDay(ist).toOffsetDateTime();
+            }
+            return java.time.OffsetDateTime.parse(v);
+        } catch (Exception e) {
+            throw new com.durgashakti.common.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST, "Invalid date: " + v);
         }
     }
 }

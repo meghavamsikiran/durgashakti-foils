@@ -32,9 +32,9 @@ const AnalyticsPage = () => {
   const [_refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [_topLimit, _setTopLimit] = useState(10);
-  const [timeframe, _setTimeframe] = useState('All Time');
-  const [customStart, _setCustomStart] = useState('');
-  const [customEnd, _setCustomEnd] = useState('');
+  const [timeframe, setTimeframe] = useState('All Time');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
   const { startProgress, updateProgress, finishProgress } = useProgress();
 
   const load = useCallback(async () => {
@@ -142,9 +142,18 @@ const AnalyticsPage = () => {
     { name: 'Failed / Overdue', value: metrics.failed_payments_count || 0, color: '#ef4444' },
   ].filter(d => d.value > 0);
 
+  const periodLabel = timeframe === 'Date Range'
+    ? `${customStart || '…'} to ${customEnd || '…'}`
+    : timeframe;
+  const periodSlug = periodLabel.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
   const handleExport = () => {
+    if (timeframe === 'Date Range' && (!customStart || !customEnd)) {
+      toast.error('Choose both a start and an end date before downloading.');
+      return;
+    }
     const progressId = startProgress({
-      label: `Durgashakti_Business_Report_${new Date().toISOString().split('T')[0]}.xlsx`,
+      label: `Durgashakti_Business_Report_${periodSlug}.xlsx`,
       type: 'export',
       fileType: 'spreadsheet',
       message: 'Preparing full business analytics report...',
@@ -158,7 +167,7 @@ const AnalyticsPage = () => {
       // Title Block
       rows.push(["DURGASHAKTI FOILS - BUSINESS ANALYTICS REPORT"]);
       rows.push(["Generated On:", new Date().toLocaleString()]);
-      rows.push(["Timeframe:", timeframe]);
+      rows.push(["Period:", periodLabel]);
       rows.push([]);
 
       // Executive KPIs
@@ -228,13 +237,13 @@ const AnalyticsPage = () => {
 
       updateProgress(progressId, { progress: 85, message: 'Generating Excel file...' });
       downloadXlsx({
-        filename: `Durgashakti_Business_Report_${new Date().toISOString().split('T')[0]}.xlsx`,
+        filename: `Durgashakti_Business_Report_${periodSlug}.xlsx`,
         sheetName: 'Business Analytics',
         rows: rows
       });
 
       finishProgress(progressId, {
-        label: `Durgashakti_Business_Report_${new Date().toISOString().split('T')[0]}.xlsx`,
+        label: `Durgashakti_Business_Report_${periodSlug}.xlsx`,
         type: 'export',
         fileType: 'spreadsheet',
         message: 'Business analytics report downloaded successfully!',
@@ -301,6 +310,40 @@ const AnalyticsPage = () => {
         </div>
         
         <div className="flex flex-wrap items-center gap-3">
+          {/* Period filter (removed in Aug 2026, which made every download "All Time") */}
+          <select
+            aria-label="Report period"
+            value={timeframe}
+            onChange={(e) => setTimeframe(e.target.value)}
+            className="h-10 px-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-slate-700 shadow-sm outline-none focus:border-primary"
+          >
+            <option>All Time</option>
+            <option>Today</option>
+            <option>Last 7 Days</option>
+            <option>This Month</option>
+            <option>Fiscal Year</option>
+            <option>Date Range</option>
+          </select>
+          {timeframe === 'Date Range' && (
+            <>
+              <input
+                type="date"
+                aria-label="From date"
+                value={customStart}
+                max={customEnd || undefined}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="h-10 px-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 shadow-sm outline-none focus:border-primary"
+              />
+              <input
+                type="date"
+                aria-label="To date"
+                value={customEnd}
+                min={customStart || undefined}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="h-10 px-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-700 shadow-sm outline-none focus:border-primary"
+              />
+            </>
+          )}
           <div className="relative">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input 

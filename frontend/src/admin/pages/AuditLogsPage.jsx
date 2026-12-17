@@ -76,7 +76,7 @@ const AuditLogsPage = () => {
     });
     try {
       updateProgress(progressId, { progress: 30, message: 'Fetching logs from server...' });
-      const res = await adminService.exportAuditLogs();
+      const res = await adminService.exportAuditLogs(search ? { search } : {});
       updateProgress(progressId, { progress: 70, message: 'Processing report data...' });
       const contentDisposition = res.headers?.['content-disposition'] || res.headers?.['Content-Disposition'] || '';
       const filenameMatch = contentDisposition.match(/filename\*=UTF-8''([^;\n]+)|filename="?([^";]+)"?/);
@@ -105,7 +105,7 @@ const AuditLogsPage = () => {
         toast.error('Audit log download failed. Please refresh and try again.');
       }
     }
-  }, [startProgress, updateProgress, finishProgress]);
+  }, [search, startProgress, updateProgress, finishProgress]);
 
   const formatDate = (d) => {
     if (!d) return '—';

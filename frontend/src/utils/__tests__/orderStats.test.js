@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { computeOrderStats, isPaidPaymentStatus, isWalletPaid } from '../orderStats';
 
 const order = (overrides) => ({ total_amount: 100, payment_method: 'online', payment_status: 'paid', order_status: 'confirmed', ...overrides });

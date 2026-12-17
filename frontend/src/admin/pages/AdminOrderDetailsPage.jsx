@@ -11,6 +11,9 @@ import PageLoader from '../../components/ui/PageLoader';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatImageUrl } from '../../utils/api';
 
+
+const isValidRefundReference = (ref) => /^[A-Za-z0-9_\-/ ]{6,64}$/.test(ref || '');
+
 const COURIER_OPTIONS = ["BlueDart", "DTDC", "Delhivery", "India Post", "Ecom Express", "XpressBees", "Shadowfax", "Ekart Logistics", "DHL", "Professional Couriers", "Other"];
 
 const STATUS_LABELS = {
@@ -88,6 +91,7 @@ const AdminOrderDetailsPage = () => {
   const [_submitting, setSubmitting] = useState(false);
   const [refundModal, setRefundModal] = useState(null);
   const [refundAmountInput, setRefundAmountInput] = useState('');
+  const [refundReferenceInput, setRefundReferenceInput] = useState('');
   const [upiVpaInput, setUpiVpaInput] = useState('');
   const [isFetchingVpa, setIsFetchingVpa] = useState(false);
   const [pendingActionIds, setPendingActionIds] = useState(new Set());
@@ -383,6 +387,7 @@ const AdminOrderDetailsPage = () => {
     const totalRefundDefault = Math.round((initialAmount + courierCost) * 100) / 100;
     setRefundModal({ orderId, productId, item, initialAmount, courierCost, totalRefundDefault, isOrderLevel: false });
     setRefundAmountInput(String(totalRefundDefault));
+    setRefundReferenceInput('');
     setUpiVpaInput('');
     setIsFetchingVpa(true);
     try {
@@ -417,6 +422,7 @@ const AdminOrderDetailsPage = () => {
       order: orderData
     });
     setRefundAmountInput(String(totalRefundDefault));
+    setRefundReferenceInput('');
     setUpiVpaInput('');
     setIsFetchingVpa(true);
     try {
@@ -439,13 +445,22 @@ const AdminOrderDetailsPage = () => {
       toast.error("Please enter a valid refund amount.");
       return;
     }
+    // A manual refund is only marked paid with the bank/UPI reference of the payout.
+    const referenceVal = refundReferenceInput.trim();
+    if (!isValidRefundReference(referenceVal)) {
+      toast.error('Enter the UTR / RRN of the refund you paid (6-64 letters or digits).');
+      return;
+    }
     
     if (isOrderLevel) {
       const toastId = toast.loading('Confirming manual refund...');
       try {
         setPendingActionIds(prev => new Set(prev).add(orderId));
         setSubmitting(true);
-        const response = await apiClient.put(`/admin/orders/${orderId}/confirm-manual-refund`);
+        const response = await apiClient.put(`/admin/orders/${orderId}/confirm-manual-refund`, {
+          reference: referenceVal,
+          amount: amountVal,
+        });
         apiClient.invalidateCache('/admin/orders');
         const serverOrder = response?.data?.order;
         if (serverOrder) {
@@ -471,7 +486,7 @@ const AdminOrderDetailsPage = () => {
     const toastId = toast.loading('Confirming manual refund payout...');
     try {
       const response = await apiClient.post(
-        `/admin/orders/${orderId}/items/${productId}/process-refund?restock=${restock}&manual_amount=${amountVal}&is_manual=true`
+        `/admin/orders/${orderId}/items/${productId}/process-refund?restock=${restock}&manual_amount=${amountVal}&is_manual=true&manual_reference=${encodeURIComponent(referenceVal)}`
       );
       apiClient.invalidateCache('/admin/orders');
       const serverOrder = response?.data?.order;
@@ -1702,6 +1717,25 @@ const AdminOrderDetailsPage = () => {
                 />
               </div>
 
+              {/* Payout reference: required before a manual refund can be marked paid */}
+              <div>
+                <label htmlFor="refund-reference" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1.5">
+                  Bank UTR / UPI RRN of the payout (required)
+                </label>
+                <input
+                  id="refund-reference"
+                  type="text"
+                  value={refundReferenceInput}
+                  onChange={(e) => setRefundReferenceInput(e.target.value)}
+                  maxLength={64}
+                  className="w-full h-11 px-4 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary placeholder-slate-350 bg-slate-50/50"
+                  placeholder="e.g. 412345678901"
+                />
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Pay the customer first, then enter the reference from your bank or UPI app. The customer sees this reference.
+                </p>
+              </div>
+
               {/* Actions */}
               <div className="flex gap-3 pt-2">
                 <button
@@ -1713,7 +1747,7 @@ const AdminOrderDetailsPage = () => {
                 <button
                   onClick={() => handleConfirmManualRefundItem(true)}
                   className="flex-1 h-12 rounded-xl text-xs font-black uppercase tracking-widest bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer shadow-md shadow-emerald-glow flex items-center justify-center gap-1.5"
-                  disabled={!refundAmountInput || parseFloat(refundAmountInput) <= 0}
+                  disabled={!refundAmountInput || parseFloat(refundAmountInput) <= 0 || !isValidRefundReference(refundReferenceInput.trim())}
                 >
                   Confirm Refund Paid
                 </button>

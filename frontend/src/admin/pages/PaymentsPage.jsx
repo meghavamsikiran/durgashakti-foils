@@ -8,6 +8,7 @@ import TablePagination from '../../components/ui/TablePagination';
 import { toast } from 'sonner';
 import apiClient from '../../services/core/apiClient';
 import { useAuth } from '../../contexts/AuthContext';
+import RefundVerificationPanel from '../components/RefundVerificationPanel';
 const DATE_PRESETS = [
   { key: 'today', label: 'Today' },
   { key: 'last7', label: 'Last 7 Days' },
@@ -372,6 +373,8 @@ const PaymentsPage = () => {
           </div>
         </div>
       </div>
+
+      <RefundVerificationPanel />
 
       {hasPermission('view_analytics') && metrics && (
         <div className="hidden md:grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

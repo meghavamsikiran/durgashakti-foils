@@ -57,6 +57,44 @@ Code fixes are on branch `fix/e2e-audit-fixes`, rebased onto `main` after the mi
 - **CM10:** contact image uploads return 500. It's probably Supabase credentials or bucket config in the new user/admin services; check the Render logs.
 - **CM7:** the token in `localStorage` is a design change (HttpOnly cookies) and is out of scope for this pass.
 
+## Client-reported issues (2026-12-17): refunds not reaching customers, downloads ignoring filters
+
+### Refunds shown as "credited" but never paid (Critical)
+
+Customers waited more than a month for refunds that their order page showed as credited. Causes found in the code:
+
+1. **Razorpay refunds are switched off on the live account.** Every gateway refund call fails with "Refunds cannot be created on your account". Only Razorpay can switch this on.
+2. **"Pending" counted as "paid".** A Razorpay refund in `pending`, `created` or `submitted` state was saved as `REFUND_COMPLETED`, so the customer saw "Refund Credited" before any money moved. Now only `processed` counts as completed; anything else stays "Refund Initiated".
+3. **Manual refunds needed no proof.** An admin could mark a refund paid without paying. A bank UTR or UPI RRN (6–64 characters) is now required. It is stored on the order and shown to the customer.
+4. **The order-level "Confirm refund paid" button always failed.** The frontend called `PUT /admin/orders/{id}/confirm-manual-refund`, which didn't exist. It now exists, requires the reference, works only on refunds that failed or are pending, and is audit-logged.
+5. **No background follow-up.** A refund's status was re-checked only when the customer opened that order. A scheduler in order-service now re-checks pending refunds against Razorpay every 30 minutes, and Razorpay `refund.*` webhooks update the order straight away. A refund that Razorpay reports as failed now shows "Refund Failed" instead of staying pending forever.
+6. **The chatbot told customers "DSF Wallet Credited" for failed refunds.** It now says the refund is delayed and the team is processing it.
+7. Fixed earlier on this branch: a hard-coded payment ID in the refund service, the loose "already refunded" check, and wallet cancellations marked refunded with no wallet credit.
+
+**New tool to find affected customers:** a "Refund check" panel on Admin → Payments (`GET /api/admin/refunds/verification`). It checks every refund marked credited or in progress against evidence:
+- a processed Razorpay refund for online refunds
+- a wallet ledger credit for wallet refunds
+- a recorded UTR/RRN for manual refunds
+
+It then lists each refund with no proof, with the amount at risk.
+
+### Downloads ignoring the selected filter (High)
+
+| Download | Problem | Fix |
+|---|---|---|
+| GSTR-1 | Exported every order, whatever period was chosen | Period filter applied to every sheet; the file name shows the period |
+| Analytics "Download Data" | The period picker was removed in Aug 2026, so every report was "All Time" | Picker restored (All Time, Today, Last 7 Days, This Month, Fiscal Year, Date Range); on-screen figures and the download follow it; the file and the sheet show the period |
+| Analytics date range | Dates read as UTC and the end day left out | Dates read as IST days, with the end day included |
+| Audit logs export | Endpoint missing (404), and the search box wasn't sent | Endpoint added; it honours search and date filters |
+| Cases (contacts) | Date filter silently ignored when the page sent full timestamps | Plain dates and timestamps both accepted |
+| GSTR-1 custom range | Last minute of a date-time end value left out | End value included |
+
+### What only the store owner can do
+
+1. Ask Razorpay to enable refunds on the live account (Dashboard → Account & Settings, or support).
+2. In Razorpay → Webhooks, subscribe the existing `/api/payment/razorpay/webhook` URL to `refund.processed`, `refund.failed` and `refund.created`.
+3. After deploying, open Admin → Payments → **Check refunds**. Pay every customer it lists, then record each payout's UTR/RRN with "Confirm Refund Paid".
+
 ## Money owed to the test account and test data left on production
 
 | Item | State | Action needed |

@@ -322,4 +322,25 @@ public class AdminRazorpayRefundService {
         log.error("Razorpay circuit breaker OPEN for payment {} order {}: {}", paymentId, orderNumber, t.getMessage());
         throw new RuntimeException("Razorpay gateway unavailable (circuit breaker open): " + t.getMessage(), t);
     }
+
+    /**
+     * Live refunds Razorpay holds for a payment: id -> status ("processed", "pending", "failed").
+     * Returns null when Razorpay is not configured or cannot be reached (status unknown, not "no refund").
+     */
+    public Map<String, String> fetchRefundStatuses(String paymentId) {
+        if (paymentId == null || paymentId.isBlank() || !isRazorpayConfigured()) return null;
+        String[] keys = getRazorpayKeys();
+        try {
+            RazorpayClient client = new RazorpayClient(keys[0], keys[1]);
+            List<Refund> refunds = client.payments.fetchAllRefunds(paymentId, new JSONObject());
+            Map<String, String> out = new java.util.LinkedHashMap<>();
+            for (Refund r : refunds) {
+                out.put(String.valueOf(r.get("id")), String.valueOf(r.get("status")) + "|" + String.valueOf(r.get("amount")));
+            }
+            return out;
+        } catch (Exception e) {
+            log.warn("Could not fetch refunds for payment {}: {}", paymentId, e.getMessage());
+            return null;
+        }
+    }
 }

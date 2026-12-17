@@ -86,7 +86,9 @@ public class GstServiceImpl implements GstService {
             return (endOfDay ? d.plusDays(1) : d).atStartOfDay(IST).toOffsetDateTime();
         }
         // datetime-local values ("2026-11-01T10:30") are IST wall-clock times
-        return java.time.LocalDateTime.parse(value.length() == 16 ? value + ":00" : value).atZone(IST).toOffsetDateTime();
+        OffsetDateTime t = java.time.LocalDateTime.parse(value.length() == 16 ? value + ":00" : value).atZone(IST).toOffsetDateTime();
+        // An end time like 23:59 means "through that minute"; the window end is exclusive.
+        return endOfDay && value.length() == 16 ? t.plusMinutes(1) : t;
     }
 
     @Override

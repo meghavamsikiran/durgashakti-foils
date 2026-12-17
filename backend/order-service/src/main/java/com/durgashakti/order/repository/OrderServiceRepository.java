@@ -30,4 +30,10 @@ public interface OrderServiceRepository extends JpaRepository<Order, UUID> {
 
     @Query("SELECT o FROM Order o WHERE o.paymentMethod = 'online' AND o.paymentStatus = 'pending' AND o.orderStatus IN ('pending_payment', 'confirmed') AND o.createdAt < :cutoff")
     List<Order> findExpiredPaymentOrders(@Param("cutoff") OffsetDateTime cutoff);
+
+    /** Orders with at least one item whose bank refund has not been confirmed by Razorpay yet. */
+    @Query(value = "SELECT * FROM orders WHERE CAST(items AS text) LIKE '%\"REFUND_PENDING\"%' ORDER BY updated_at ASC LIMIT 200", nativeQuery = true)
+    List<Order> findOrdersWithPendingRefunds();
+
+    Optional<Order> findFirstByRazorpayPaymentId(String razorpayPaymentId);
 }

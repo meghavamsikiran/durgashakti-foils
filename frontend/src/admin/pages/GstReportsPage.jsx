@@ -78,8 +78,10 @@ const GstrReportsPage = () => {
       const link = document.createElement('a');
       link.href = url;
       
-      const dateStr = new Date().toISOString().slice(0, 10);
-      link.download = `GSTR1_${dateStr}.${format === 'excel' ? 'xlsx' : format}`;
+      // Name the file after the exported tax period (from the server), not today's date.
+      const disposition = response.headers?.['content-disposition'] || '';
+      const serverName = disposition.match(/filename="?([^";]+)"?/)?.[1];
+      link.download = serverName || `GSTR1_${month || day || year || 'export'}.${format === 'csv' ? 'csv' : 'xlsx'}`;
       
       document.body.appendChild(link);
       updateProgress(pid, { progress: 85, message: 'Downloading file...' });

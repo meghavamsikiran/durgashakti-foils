@@ -697,6 +697,21 @@ public class OrderServiceImpl implements OrderService {
             }
             // --- End idempotency check ---
             
+            if (event.startsWith("refund.") && payload != null) {
+                // refund.processed / refund.failed / refund.speed_changed: re-sync that order's refunds now.
+                JSONObject refund = payload.optJSONObject("refund");
+                JSONObject refundEntity = refund != null ? refund.optJSONObject("entity") : null;
+                String refundPaymentId = refundEntity != null ? refundEntity.optString("payment_id", "") : "";
+                if (!refundPaymentId.isEmpty()) {
+                    orderRepository.findFirstByRazorpayPaymentId(refundPaymentId).ifPresent(o -> {
+                        if (syncPendingRefunds(o)) {
+                            orderRepository.save(o);
+                            log.info("[Webhook] {} updated refunds on order {}", event, o.getOrderNumber());
+                        }
+                    });
+                }
+            }
+
             if ("payment.captured".equals(event) || "order.paid".equals(event)) {
                 if (payload != null) {
                     JSONObject payment = payload.optJSONObject("payment");
@@ -1507,6 +1522,23 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.save(order);
     }
 
+    @Override
+    @Transactional
+    public int reconcilePendingRefunds() {
+        int changed = 0;
+        for (Order order : orderRepository.findOrdersWithPendingRefunds()) {
+            try {
+                if (syncPendingRefunds(order)) {
+                    orderRepository.save(order);
+                    changed++;
+                }
+            } catch (Exception e) {
+                log.error("Refund reconciliation failed for order {}: {}", order.getOrderNumber(), e.getMessage());
+            }
+        }
+        return changed;
+    }
+
     @SuppressWarnings("unchecked")
     private boolean syncPendingRefunds(Order order) {
         boolean updated = false;
@@ -1527,7 +1559,8 @@ public class OrderServiceImpl implements OrderService {
             }
             
             // Match with Razorpay refund list if refund_id is missing
-            if (("REFUND_PENDING".equals(returnStatus) || "REFUND_COMPLETED".equals(returnStatus)) && calc.get("refund_id") == null && paymentRefunds != null) {
+            // Linking by amount is only safe for refunds still waiting on the bank; completed items keep their record.
+            if ("REFUND_PENDING".equals(returnStatus) && calc.get("refund_id") == null && paymentRefunds != null) {
                 double refundAmt = 0.0;
                 if (calc.get("refundable_amount") != null) {
                     refundAmt = Double.parseDouble(String.valueOf(calc.get("refundable_amount")));
@@ -1599,6 +1632,18 @@ public class OrderServiceImpl implements OrderService {
                                     refundAmt = Double.parseDouble(String.valueOf(calc.get("refundable_amount")));
                                 }
                                 triggerRefundCompletedEmail(order, refundAmt, rrn);
+                            } else if (wasPending && "failed".equalsIgnoreCase(rzpStatus)) {
+                                // The bank/Razorpay rejected the refund: it must not stay "initiated" forever.
+                                item.put("return_status", "REFUND_FAILED");
+                                List<Map<String, Object>> auditTimeline = (List<Map<String, Object>>) item.get("audit_timeline");
+                                if (auditTimeline == null) auditTimeline = new ArrayList<>();
+                                Map<String, Object> audit = new HashMap<>();
+                                audit.put("status", "REFUND_FAILED");
+                                audit.put("timestamp", OffsetDateTime.now().toString());
+                                audit.put("remarks", "Razorpay reported the refund " + refundId + " as failed. The store will retry or pay it manually.");
+                                auditTimeline.add(audit);
+                                item.put("audit_timeline", auditTimeline);
+                                updated = true;
                             } else if ("REFUND_COMPLETED".equals(returnStatus) && rrn != null) {
                                 calc.put("rrn", rrn);
                                 item.put("refund_calculations", calc);
@@ -1613,13 +1658,21 @@ public class OrderServiceImpl implements OrderService {
         }
         
         if (updated) {
-            boolean allRefunded = items.stream()
+            boolean anyFailed = items.stream().anyMatch(i -> "REFUND_FAILED".equals(i.get("return_status")));
+            boolean anyPending = items.stream().anyMatch(i -> "REFUND_PENDING".equals(i.get("return_status")));
+            boolean anyCompleted = items.stream().anyMatch(i -> "REFUND_COMPLETED".equals(i.get("return_status")));
+            boolean allSettled = items.stream()
                 .filter(i -> i.get("return_status") != null)
                 .allMatch(i -> "REFUND_COMPLETED".equals(i.get("return_status")) || "RETURN_REJECTED".equals(i.get("return_status")));
-            if (allRefunded) {
+            if (anyFailed) {
+                order.setPaymentStatus("refund_failed");
+            } else if (anyPending) {
+                order.setPaymentStatus("refund_pending");
+            } else if (allSettled && anyCompleted) {
                 order.setOrderStatus("refunded");
                 order.setPaymentStatus("refunded");
             }
+            order.setUpdatedAt(OffsetDateTime.now());
         }
         return updated;
     }

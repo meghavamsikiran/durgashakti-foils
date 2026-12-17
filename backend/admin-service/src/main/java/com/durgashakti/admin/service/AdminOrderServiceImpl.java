@@ -380,7 +380,8 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             return rs != null && Set.of("RETURN_REQUESTED", "RETURN_APPROVED", "SELF_SHIPPED", "RETURN_RECEIVED").contains(rs);
         });
         boolean anyFailed = items.stream().anyMatch(i -> "REFUND_FAILED".equals(i.get("return_status")));
-        boolean anyInitiated = items.stream().anyMatch(i -> "REFUND_INITIATED".equals(i.get("return_status")));
+        boolean anyInitiated = items.stream().anyMatch(i -> "REFUND_INITIATED".equals(i.get("return_status"))
+                || "REFUND_PENDING".equals(i.get("return_status")));
         boolean anyCompleted = items.stream().anyMatch(i -> "REFUND_COMPLETED".equals(i.get("return_status")));
 
         if (anyFailed) {
@@ -393,6 +394,38 @@ public class AdminOrderServiceImpl implements AdminOrderService {
             order.setOrderStatus("refunded");
             order.setPaymentStatus("refunded");
         }
+    }
+
+    static String requireManualReference(boolean isManual, String reference) {
+        if (!isManual) return null;
+        String ref = reference != null ? reference.trim() : "";
+        if (ref.length() < 6 || ref.length() > 64 || !ref.matches("[A-Za-z0-9_\\-/ ]+")) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Enter the bank/UPI transaction reference (UTR or RRN, 6-64 characters) of the refund you paid.");
+        }
+        return ref;
+    }
+
+    @Override
+    public Order confirmManualRefund(UUID orderId, String reference, Double amount) {
+        String ref = requireManualReference(true, reference);
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+        String pay = order.getPaymentStatus() != null ? order.getPaymentStatus().toLowerCase() : "";
+        if (!Set.of("refund_failed", "refund_pending").contains(pay)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Only orders with a failed or pending refund can be settled manually (current: " + pay + ")");
+        }
+        double amt = amount != null && amount > 0 ? amount : (order.getTotalAmount() != null ? order.getTotalAmount().doubleValue() : 0);
+        order.setPaymentStatus("refunded");
+        order.setAdminMessage(appendNote(order.getAdminMessage(),
+                String.format("Refund of ₹%.2f paid manually by the store. Payment reference (UTR/RRN): %s", amt, ref)));
+        order.setUpdatedAt(OffsetDateTime.now());
+        order = orderRepository.save(order);
+        writeAuditLog("MANUAL_REFUND_CONFIRMED", "order", orderId.toString(),
+                new HashMap<>(Map.of("order_number", String.valueOf(order.getOrderNumber()), "amount", amt, "reference", ref)));
+        sendOrderEmail(order, "Refund Completed – " + order.getOrderNumber(),
+                String.format("Your refund of ₹%.2f for order %s has been paid.%n%nPayment reference (UTR/RRN): %s", amt, order.getOrderNumber(), ref));
+        return order;
     }
 
     private static String appendNote(String existing, String note) {
@@ -571,9 +604,12 @@ public class AdminOrderServiceImpl implements AdminOrderService {
     // ── Admin Process Item Refund ──────────────────────────────────────────
     @Override
     public Order processItemRefund(UUID orderId, String productId, boolean restock,
-                                   Double manualAmount, boolean isManual) {
+                                   Double manualAmount, boolean isManual, String manualReference) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Order not found"));
+        // A manual refund means the store paid the customer outside Razorpay. Without the bank/UPI
+        // reference there is no proof any money moved, and customers were shown "credited" anyway.
+        String manualRef = requireManualReference(isManual, manualReference);
 
         List<Map<String, Object>> items = order.getItems();
         boolean foundItem = false;
@@ -642,8 +678,10 @@ public class AdminOrderServiceImpl implements AdminOrderService {
 
                 if (isManual) {
                     refundStatus = "REFUND_COMPLETED";
-                    remark = String.format("Refund of ₹%.2f completed manually by admin", refundAmount);
+                    remark = String.format("Refund of ₹%.2f paid manually by the store. Payment reference (UTR/RRN): %s", refundAmount, manualRef);
                     calc.put("refund_method", "manual");
+                    calc.put("rrn", manualRef);
+                    calc.put("manual_reference", manualRef);
                 } else if (isWalletOrder) {
                     // Wallet-paid order: check store Wallet Order Refunds Policy setting
                     if (!isWalletReturnsEnabled()) {
@@ -674,12 +712,14 @@ public class AdminOrderServiceImpl implements AdminOrderService {
                         calc.put("refund_id", refundId);
                         calc.put("refund_method", "razorpay");
                         if (rrn != null) calc.put("rrn", rrn);
-                        if ("processed".equalsIgnoreCase(rzpStatus) || "pending".equalsIgnoreCase(rzpStatus) || "created".equalsIgnoreCase(rzpStatus) || "submitted".equalsIgnoreCase(rzpStatus)) {
+                        // Only Razorpay's "processed" means the money has left; "pending"/"created" refunds
+                        // were previously shown to customers as credited and could later fail.
+                        if ("processed".equalsIgnoreCase(rzpStatus)) {
                             refundStatus = "REFUND_COMPLETED";
-                            remark = String.format("Razorpay bank refund of ₹%.2f initiated/processed successfully to customer bank account. Reference/RRN: %s", refundAmount, rrn != null ? rrn : (refundId != null ? refundId : "Completed"));
+                            remark = String.format("Razorpay bank refund of ₹%.2f processed to customer bank account. Reference/RRN: %s", refundAmount, rrn != null ? rrn : refundId);
                         } else {
                             refundStatus = "REFUND_PENDING";
-                            remark = String.format("Razorpay bank refund of ₹%.2f submitted to customer bank account. Reference ID: %s", refundAmount, refundId);
+                            remark = String.format("Razorpay bank refund of ₹%.2f initiated (status: %s). It will be marked credited once Razorpay confirms it. Reference ID: %s", refundAmount, rzpStatus, refundId);
                         }
                     } else {
                         refundStatus = "REFUND_FAILED";

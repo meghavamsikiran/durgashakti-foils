@@ -14,6 +14,9 @@ public interface OrderService {
     Order cancelOrder(UUID userId, UUID orderId);
     List<Order> getUserOrders(UUID userId);
     Order getOrderById(UUID userId, UUID orderId);
+
+    /** Re-checks every pending bank refund with Razorpay; returns the number of orders updated. */
+    int reconcilePendingRefunds();
     void processRazorpayWebhook(String body, String signature);
     
     Map<String, Object> createRazorpayOrderForExistingOrder(UUID userId, ExistingOrderPaymentRequest req);

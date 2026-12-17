@@ -66,8 +66,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         
         java.time.ZoneId istZone = java.time.ZoneId.of("Asia/Kolkata");
         OffsetDateTime now = OffsetDateTime.now(istZone);
-        OffsetDateTime startDate = parseDateTime(startDateStr);
-        OffsetDateTime endDate = parseDateTime(endDateStr);
+        OffsetDateTime startDate = parseDateTime(startDateStr, false);
+        OffsetDateTime endDate = parseDateTime(endDateStr, true);
         OffsetDateTime dateFilter = null;
 
         if (startDate == null && endDate == null) {
@@ -424,12 +424,16 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return summary;
     }
 
-    private OffsetDateTime parseDateTime(String isoStr) {
+    private OffsetDateTime parseDateTime(String isoStr, boolean endOfDay) {
         if (isoStr == null || isoStr.trim().isEmpty()) return null;
         try {
             String clean = isoStr.trim();
-            if (clean.length() == 10) { // YYYY-MM-DD format
-                return java.time.LocalDate.parse(clean).atStartOfDay(java.time.ZoneOffset.UTC).toOffsetDateTime();
+            if (clean.length() == 10) { // YYYY-MM-DD: a calendar day in IST; an end date includes that whole day
+                java.time.LocalDate d = java.time.LocalDate.parse(clean);
+                java.time.ZoneId ist = java.time.ZoneId.of("Asia/Kolkata");
+                return endOfDay
+                        ? d.plusDays(1).atStartOfDay(ist).toOffsetDateTime().minusNanos(1)
+                        : d.atStartOfDay(ist).toOffsetDateTime();
             }
             if (clean.length() == 19) { // YYYY-MM-DDTHH:mm:ss format
                 clean = clean + "Z";

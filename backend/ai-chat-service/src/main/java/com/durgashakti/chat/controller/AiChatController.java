@@ -433,7 +433,7 @@ public class AiChatController {
           if (aiResponse == null || aiResponse.contains("[LOOKUP_")) {
               if (authenticatedUserId != null) {
                   aiResponse = String.format("Your current DSF Wallet balance is ₹%.2f. %s", balance,
-                          (txLog.length() > 0 ? "Recent transactions: " + txLog.toString() : "Wallet funds are credited automatically for order returns/cancellations."));
+                          (txLog.length() > 0 ? "Recent transactions: " + txLog.toString() : "No wallet transactions yet. Refund status for each order is shown on that order's page."));
               } else {
                   aiResponse = "Please log in to your account to view your DSF Wallet balance and transaction history.";
               }
@@ -646,7 +646,8 @@ public class AiChatController {
   private String formatOrderStatusLabel(String orderStatus, String paymentStatus) {
       if ("refunded".equalsIgnoreCase(paymentStatus)) return "Refund Credited";
       if ("refund_pending".equalsIgnoreCase(paymentStatus) || "refund_initiated".equalsIgnoreCase(paymentStatus)) return "Refund Initiated";
-      if ("refund_failed".equalsIgnoreCase(paymentStatus)) return "Refund Processing (DSF Wallet Credited)";
+      // Never tell a customer money was credited when the refund failed.
+      if ("refund_failed".equalsIgnoreCase(paymentStatus)) return "Refund Delayed (our team is processing it)";
       
       if (orderStatus == null) return "Processing";
       switch (orderStatus.toLowerCase()) {

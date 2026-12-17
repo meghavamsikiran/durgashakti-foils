@@ -133,7 +133,9 @@ const adminService = {
 
   // Audit Logs
   getAuditLogs: (params) => cachedGet('/admin/audit-logs', { params }),
-  exportAuditLogs: () => apiClient.get('/admin/audit-logs/export', { responseType: 'blob', timeout: 180000, silent: true, headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } }),
+  // Sends the page's current filters so the file matches what is on screen.
+  getRefundVerification: () => apiClient.get('/admin/refunds/verification', { timeout: 120000, silent: true }),
+  exportAuditLogs: (params = {}) => apiClient.get('/admin/audit-logs/export', { params, responseType: 'blob', timeout: 180000, silent: true, headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } }),
 
   // Settings
   getSettings: (options = {}) => cachedGet('/admin/settings', options),
